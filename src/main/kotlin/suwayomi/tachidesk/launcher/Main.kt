@@ -68,6 +68,22 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
+import suwayomi.tachidesk.launcher.ui.Auth
+import suwayomi.tachidesk.launcher.ui.Backup
+import suwayomi.tachidesk.launcher.ui.Cloudflare
+import suwayomi.tachidesk.launcher.ui.Conversions
+import suwayomi.tachidesk.launcher.ui.Database
+import suwayomi.tachidesk.launcher.ui.Downloader
+import suwayomi.tachidesk.launcher.ui.Extension
+import suwayomi.tachidesk.launcher.ui.LocalSource
+import suwayomi.tachidesk.launcher.ui.Misc
+import suwayomi.tachidesk.launcher.ui.Requests
+import suwayomi.tachidesk.launcher.ui.RootDir
+import suwayomi.tachidesk.launcher.ui.ServerIpAndPortBindings
+import suwayomi.tachidesk.launcher.ui.Socks5
+import suwayomi.tachidesk.launcher.ui.Updater
+import suwayomi.tachidesk.launcher.ui.WebUI
+import suwayomi.tachidesk.launcher.ui.Webview
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import kotlin.system.exitProcess
@@ -115,12 +131,9 @@ fun main(args: Array<String>) {
 }
 
 /**
- * The launcher body: a [TabRow] of settings tabs, the selected tab's content,
- * and the Launch/Electron action buttons. Also hosts the port-in-use and
- * uncaught-exception dialogs.
- *
- * Phase 1: tab bodies are placeholders; Phase 2 migrates each Swing panel into
- * a composable and wires it in here.
+ * The launcher body: a vertical navigation list of settings tabs, the selected
+ * tab's migrated composable, and the Launch/Electron action buttons. Also
+ * hosts the port-in-use and uncaught-exception dialogs.
  */
 @Composable
 private fun LauncherContent(
@@ -180,20 +193,32 @@ private fun LauncherContent(
                     text = tabs[selectedTab].first,
                     style = FluentTheme.typography.title,
                 )
-                Text(
-                    text = "Not yet migrated (Phase 2)",
-                    style = FluentTheme.typography.caption,
-                    color = FluentTheme.colors.text.text.secondary,
-                )
 
-                Box(
+                Column(
                     modifier =
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState()),
                 ) {
-                    // Phase 2: replace with the selected tab's migrated composable.
+                    when (selectedTab) {
+                        0 -> Extension(vm)
+                        1 -> ServerIpAndPortBindings(vm)
+                        2 -> Socks5(vm)
+                        3 -> Auth(vm)
+                        4 -> WebUI(vm)
+                        5 -> Updater(vm)
+                        6 -> Downloader(vm)
+                        7 -> Conversions(vm)
+                        8 -> Misc(vm)
+                        9 -> Backup(vm)
+                        10 -> LocalSource(vm)
+                        11 -> Requests(vm)
+                        12 -> Cloudflare(vm)
+                        13 -> Database(vm)
+                        14 -> Webview(vm)
+                        else -> RootDir(vm)
+                    }
                 }
 
                 Spacer(Modifier.height(12.dp))

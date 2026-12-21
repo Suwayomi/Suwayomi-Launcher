@@ -1,462 +1,343 @@
 package suwayomi.tachidesk.launcher.ui
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
+/*
+ * Copyright (C) Contributors to the Suwayomi project
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import io.github.composefluent.FluentTheme
+import io.github.composefluent.component.Button
+import io.github.composefluent.component.Text
+import io.github.composefluent.component.TextField
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import net.miginfocom.layout.CC
-import net.miginfocom.layout.LC
-import net.miginfocom.swing.MigLayout
-import suwayomi.tachidesk.launcher.KeyListenerEvent
 import suwayomi.tachidesk.launcher.LauncherViewModel
-import suwayomi.tachidesk.launcher.actions
-import suwayomi.tachidesk.launcher.bind
-import suwayomi.tachidesk.launcher.changes
-import suwayomi.tachidesk.launcher.config.ServerConfig
-import suwayomi.tachidesk.launcher.jSpinner
-import suwayomi.tachidesk.launcher.jTabbedPane
-import suwayomi.tachidesk.launcher.jTextArea
-import suwayomi.tachidesk.launcher.jTextField
-import suwayomi.tachidesk.launcher.jbutton
-import suwayomi.tachidesk.launcher.jpanel
-import suwayomi.tachidesk.launcher.keyListener
-import suwayomi.tachidesk.launcher.selection
+import suwayomi.tachidesk.launcher.config.ServerConfig.DownloadConversion
 import java.net.URI
-import javax.swing.JList
-import javax.swing.JScrollPane
-import javax.swing.ListSelectionModel
-import javax.swing.SpinnerNumberModel
-import javax.swing.event.ListSelectionEvent
 import kotlin.time.Duration
 
-@Suppress("ktlint:standard:function-naming")
-fun Conversions(
-    vm: LauncherViewModel,
-    scope: CoroutineScope,
-) = jpanel(
-    MigLayout(
-        LC().alignX("center").alignY("center"),
-    ),
-) {
-    jTextArea("Conversions:") {
-        isEditable = false
-    }.bind(CC().wrap())
+@Composable
+fun Conversions(vm: LauncherViewModel) {
+    val conversions by vm.downloadConversions.collectAsState()
+    var selected by remember { mutableStateOf<String?>(null) }
+    var newKey by remember { mutableStateOf("") }
+    LaunchedEffect(conversions.keys) {
+        if (selected != null && selected !in conversions) {
+            selected = null
+        }
+    }
+    val addEnabled =
+        newKey == "default" ||
+            (newKey.startsWith("image/") && newKey.substringAfter("image/").isNotBlank())
 
-    jTabbedPane {
-        addTab("Download", conversionsLayout(scope, vm.downloadConversions))
-    }.bind(CC().grow().spanX().wrap())
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "Conversions:",
+            style = FluentTheme.typography.body,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = newKey,
+                onValueChange = { newKey = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                isClearable = false,
+                placeholder = { Text("image/png or default") },
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = {
+                    vm.downloadConversions.value =
+                        conversions + (newKey to DownloadConversion("none"))
+                    newKey = ""
+                },
+                disabled = !addEnabled,
+            ) {
+                Text("Add")
+            }
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = {
+                    selected?.let { key ->
+                        vm.downloadConversions.value = conversions - key
+                        selected = null
+                    }
+                },
+                disabled = selected == null,
+            ) {
+                Text("Remove")
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.weight(1f)) {
+                conversions.keys.forEach { key ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { selected = if (selected == key) null else key }
+                                .background(
+                                    if (selected == key) {
+                                        FluentTheme.colors.background.layer.default
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                ).padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = key,
+                            style = FluentTheme.typography.body,
+                        )
+                    }
+                }
+            }
+            val key = selected
+            val conversion = key?.let { conversions[it] }
+            Column(modifier = Modifier.weight(2f).padding(start = 16.dp)) {
+                if (key != null && conversion != null) {
+                    ConversionEditor(key, conversion, vm)
+                }
+            }
+        }
+    }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
-private fun conversionsLayout(
-    scope: CoroutineScope,
-    conversions: MutableStateFlow<Map<String, ServerConfig.DownloadConversion>>,
-) = jpanel(
-    MigLayout(
-        LC().alignX("center").alignY("center"),
-    ),
+@Composable
+private fun ConversionEditor(
+    key: String,
+    conversion: DownloadConversion,
+    vm: LauncherViewModel,
 ) {
-    val downloadConversions: JList<String> =
-        JList(
-            conversions.value.keys
-                .toTypedArray(),
-        )
-    downloadConversions.selectionMode = ListSelectionModel.SINGLE_SELECTION
-    conversions
-        .map { it.keys }
-        .distinctUntilChanged()
-        .drop(1)
-        .onEach {
-            downloadConversions.setListData(it.toTypedArray())
-        }.flowOn(Dispatchers.Main)
-        .launchIn(scope)
-    val textField = MutableStateFlow("")
-    val jTextField =
-        jTextField(textField.value) {
-            toolTipText =
-                "Add image conversions to Suwayomi using a image MimeType, or use 'default' for other types of images"
-            keyListener()
-                .filterIsInstance<KeyListenerEvent.Released>()
-                .onEach {
-                    textField.value = text?.trim().orEmpty()
-                }.flowOn(Dispatchers.Default)
-                .launchIn(scope)
-        }.bind(CC().grow().spanX())
-    jbutton("Add") {
-        actions()
-            .onEach {
-                val changed =
-                    conversions.value + (
-                        textField.value to
-                            ServerConfig.DownloadConversion(
-                                "none",
+    val isMime =
+        conversion.target.startsWith("image/") &&
+            conversion.target.substringAfter("image/").isNotBlank()
+    val isUrl = runCatching { URI(conversion.target).toURL() }.isSuccess
+
+    var targetText by remember(conversion.target) { mutableStateOf(conversion.target) }
+    LaunchedEffect(conversion.target) { targetText = conversion.target }
+    TextFieldRow(
+        label = "Target",
+        value = targetText,
+        onValueChange = {
+            targetText = it
+            val valid =
+                it.isNotBlank() &&
+                    (
+                        (it.startsWith("image/") && it.substringAfter("image/").isNotBlank()) ||
+                            runCatching { URI(it).toURL() }.isSuccess
+                    )
+            if (valid) {
+                vm.downloadConversions.update { current ->
+                    val existing = current[key] ?: return@update current
+                    current + (key to existing.copy(target = it))
+                }
+            }
+        },
+        tooltip = "The target's URL or the format's MimeType",
+    )
+
+    DoubleStepper(
+        label = "Compression",
+        value = conversion.compressionLevel ?: 0.0,
+        onValueChange = { value ->
+            vm.downloadConversions.update { current ->
+                val existing = current[key] ?: return@update current
+                current +
+                    (
+                        key to
+                            existing.copy(
+                                compressionLevel =
+                                    value.takeIf { it > 0.01 }?.toString()?.toDouble(),
                             )
                     )
-                conversions.value = changed
-                textField.value = ""
-                jTextField.text = ""
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        textField
-            .onEach {
-                isEnabled = it == "default" ||
-                    (it.startsWith("image/") && it.substringAfter("image/").isNotBlank())
-            }.flowOn(Dispatchers.Main)
-            .launchIn(scope)
-    }.bind()
-    jbutton("Remove") {
-        actions()
-            .onEach {
-                val changed = conversions.value - downloadConversions.selectedValuesList.toSet()
-                conversions.value = changed
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        isEnabled = !downloadConversions.isSelectionEmpty
-        downloadConversions
-            .selection()
-            .onEach {
-                isEnabled = !downloadConversions.isSelectionEmpty
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-    }.bind(CC().wrap())
-    jpanel {
-        // downloadConversions.bind()
-        JScrollPane(downloadConversions).bind()
+            }
+        },
+        min = 0.0,
+        max = 1.0,
+        step = 0.01,
+        tooltip = "0 to use default - How much the image should be compressed",
+        enabled = isMime,
+    )
 
-        jpanel(
-            MigLayout(
-                LC().alignX("center").alignY("center"),
-            ),
-        ) {
-            jTextArea("Target") {
-                isEditable = false
-            }.bind()
-            val targetMime =
-                jTextField("") {
-                    toolTipText = "The target's URL or the format's MimeType"
-                    keyListener()
-                        .filterIsInstance<KeyListenerEvent.Released>()
-                        .map {
-                            text?.trim()
-                        }.onEach { target ->
-                            if (!target.isNullOrBlank() && (
-                                    (
-                                        target.startsWith("image/") &&
-                                            target.substringAfter("image/").isNotBlank()
-                                    ) || runCatching { URI(target).toURL() }.isSuccess
-                                )
-                            ) {
-                                val mime = downloadConversions.selectedValue
-                                if (mime != null) {
-                                    conversions.update {
-                                        val currentValue = conversions.value[mime]
-                                        if (currentValue != null) {
-                                            it.plus(
-                                                mime to
-                                                    currentValue.copy(
-                                                        target = target,
-                                                    ),
-                                            )
-                                        } else {
-                                            it
-                                        }
-                                    }
-                                }
-                            }
-                        }.flowOn(Dispatchers.Default)
-                        .launchIn(scope)
-                    columns = 10
-                }.bind(CC().grow().spanX().wrap())
-            jTextArea("Compression") {
-                isEditable = false
-            }.bind()
-            val spinner =
-                jSpinner(
-                    SpinnerNumberModel(
-                        0.0f,
-                        0f,
-                        1f,
-                        0.01f,
-                    ),
-                ) {
-                    toolTipText =
-                        "0 to use default - How much the image should be compressed"
-                    changes()
-                        .onEach {
-                            val mime = downloadConversions.selectedValue
-                            if (mime != null) {
-                                conversions.update { conversions ->
-                                    val currentValue = conversions[mime]
-                                    if (currentValue != null) {
-                                        conversions.plus(
-                                            mime to
-                                                currentValue.copy(
-                                                    compressionLevel = (value as Float).toString().toDouble().takeIf { it > 0.01 },
-                                                ),
-                                        )
-                                    } else {
-                                        conversions
-                                    }
-                                }
-                            }
-                        }.flowOn(Dispatchers.Default)
-                        .launchIn(scope)
-                }.bind(CC().grow().spanX().wrap())
+    ConversionDurationRow(
+        label = "Call timeout",
+        tooltip = "default: 2m ; range: [0s, +∞]",
+        value = conversion.callTimeout,
+        enabled = isUrl,
+        onCommit = { duration ->
+            vm.downloadConversions.update { current ->
+                val existing = current[key] ?: return@update current
+                current + (key to existing.copy(callTimeout = duration))
+            }
+        },
+    )
+    ConversionDurationRow(
+        label = "Connect timeout",
+        tooltip = "default: 30s ; range: [0s, +∞]",
+        value = conversion.connectTimeout,
+        enabled = isUrl,
+        onCommit = { duration ->
+            vm.downloadConversions.update { current ->
+                val existing = current[key] ?: return@update current
+                current + (key to existing.copy(connectTimeout = duration))
+            }
+        },
+    )
 
-            jTextArea("Call timeout") {
-                isEditable = false
-            }.bind()
-            val callTimeout =
-                jTextField {
-                    toolTipText = "default: 2m ; range: [0s, +∞]"
-                    keyListener()
-                        .filterIsInstance<KeyListenerEvent.Released>()
-                        .map {
-                            text?.trim()
-                        }.onEach {
-                            val mime = downloadConversions.selectedValue
-                            if (mime != null && (it.isNullOrBlank() || runCatching { Duration.parse(it) }.isSuccess)) {
-                                conversions.update { conversions ->
-                                    val currentValue = conversions[mime]
-                                    if (currentValue != null) {
-                                        conversions.plus(
-                                            mime to
-                                                currentValue.copy(
-                                                    callTimeout =
-                                                        it
-                                                            ?.takeUnless { it.isBlank() }
-                                                            ?.let { Duration.parse(it) },
-                                                ),
-                                        )
-                                    } else {
-                                        conversions
-                                    }
-                                }
-                            }
-                        }.flowOn(Dispatchers.Default)
-                        .launchIn(scope)
-                    columns = 10
-                }.bind(CC().grow().spanX().wrap())
-            jTextArea("Connect timeout") {
-                isEditable = false
-            }.bind()
-            val connectTimeout =
-                jTextField {
-                    toolTipText = "default: 30s ; range: [0s, +∞]"
-                    keyListener()
-                        .filterIsInstance<KeyListenerEvent.Released>()
-                        .map {
-                            text?.trim()
-                        }.onEach {
-                            val mime = downloadConversions.selectedValue
-                            if (mime != null && (it.isNullOrBlank() || runCatching { Duration.parse(it) }.isSuccess)) {
-                                conversions.update { conversions ->
-                                    val currentValue = conversions[mime]
-                                    if (currentValue != null) {
-                                        conversions.plus(
-                                            mime to
-                                                currentValue.copy(
-                                                    connectTimeout =
-                                                        it
-                                                            ?.takeUnless { it.isBlank() }
-                                                            ?.let { Duration.parse(it) },
-                                                ),
-                                        )
-                                    } else {
-                                        conversions
-                                    }
-                                }
-                            }
-                        }.flowOn(Dispatchers.Default)
-                        .launchIn(scope)
-                    columns = 10
-                }.bind(CC().grow().spanX().wrap())
+    HeadersEditor(key, conversion, isUrl, vm)
+}
 
-            // Headers section
-            jTextArea("Headers") {
-                isEditable = false
-            }.bind(CC().wrap())
-            val headersList: JList<String> =
-                JList(
-                    arrayOf<String>(),
-                )
-            headersList.selectionMode = ListSelectionModel.SINGLE_SELECTION
-            val headersState = MutableStateFlow<List<Pair<String, String>>>(emptyList())
-            headersState
-                .map { it.map { h -> "${h.first}: ${h.second}" } }
-                .distinctUntilChanged()
-                .onEach {
-                    headersList.setListData(it.toTypedArray())
-                }.flowOn(Dispatchers.Main)
-                .launchIn(scope)
+@Composable
+private fun ConversionDurationRow(
+    label: String,
+    tooltip: String,
+    value: Duration?,
+    enabled: Boolean,
+    onCommit: (Duration?) -> Unit,
+) {
+    var text by remember(value) { mutableStateOf(value?.toString().orEmpty()) }
+    LaunchedEffect(value) { text = value?.toString().orEmpty() }
+    TextFieldRow(
+        label = label,
+        value = text,
+        onValueChange = {
+            text = it
+            val trimmed = it.trim()
+            if (trimmed.isBlank()) {
+                onCommit(null)
+            } else {
+                runCatching { Duration.parse(trimmed) }.getOrNull()?.let(onCommit)
+            }
+        },
+        tooltip = tooltip,
+        enabled = enabled,
+    )
+}
 
-            val headerNameField = MutableStateFlow("")
-            val headerValueField = MutableStateFlow("")
-            val headerNameTextField =
-                jTextField(headerNameField.value) {
-                    keyListener()
-                        .filterIsInstance<KeyListenerEvent.Released>()
-                        .onEach {
-                            headerNameField.value = text?.trim().orEmpty()
-                        }.flowOn(Dispatchers.Default)
-                        .launchIn(scope)
-                    columns = 10
-                }.bind(CC().grow().spanX().split(2))
-            val headerValueTextField =
-                jTextField(headerValueField.value) {
-                    keyListener()
-                        .filterIsInstance<KeyListenerEvent.Released>()
-                        .onEach {
-                            headerValueField.value = text?.trim().orEmpty()
-                        }.flowOn(Dispatchers.Default)
-                        .launchIn(scope)
-                    columns = 10
-                }.bind(CC().grow().spanX().split(2))
+@Composable
+private fun HeadersEditor(
+    key: String,
+    conversion: DownloadConversion,
+    isUrl: Boolean,
+    vm: LauncherViewModel,
+) {
+    val headers = conversion.headers.orEmpty()
+    var name by remember { mutableStateOf("") }
+    var value by remember { mutableStateOf("") }
+    var selectedHeader by remember { mutableStateOf<String?>(null) }
 
-            val addHeaderButton =
-                jbutton("Add Header") {
-                    actions()
-                        .onEach {
-                            val mime = downloadConversions.selectedValue
-                            if (mime != null) {
-                                val currentConversion = conversions.value[mime]
-                                if (currentConversion != null) {
-                                    val headers = currentConversion.headers.orEmpty().toMutableMap()
-                                    headers[headerNameField.value] = headerValueField.value
-                                    conversions.update {
-                                        it.plus(
-                                            mime to
-                                                currentConversion.copy(
-                                                    headers = headers,
-                                                ),
-                                        )
-                                    }
-                                    headerNameField.value = ""
-                                    headerValueField.value = ""
-                                    headerNameTextField.text = ""
-                                    headerValueTextField.text = ""
-                                }
-                            }
-                        }.flowOn(Dispatchers.Default)
-                        .launchIn(scope)
-                }.bind(CC())
-
-            val removeHeaderButton =
-                jbutton("Remove Header") {
-                    actions()
-                        .onEach {
-                            val mime = downloadConversions.selectedValue
-                            if (mime != null) {
-                                val currentConversion = conversions.value[mime]
-                                if (currentConversion != null && currentConversion.headers != null) {
-                                    val headers = currentConversion.headers.toMutableMap()
-                                    val selectedIndex = headersList.selectedIndex
-                                    if (selectedIndex >= 0) {
-                                        headers.remove(headersState.value[selectedIndex].first)
-                                        conversions.update {
-                                            it.plus(
-                                                mime to
-                                                    currentConversion.copy(
-                                                        headers = headers.ifEmpty { null },
-                                                    ),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }.flowOn(Dispatchers.Default)
-                        .launchIn(scope)
-                    isEnabled = !headersList.isSelectionEmpty
-                }.bind(CC().wrap())
-
-            JScrollPane(headersList).bind(CC().grow().spanX().wrap())
-
-            downloadConversions
-                .selection()
-                .onStart {
-                    emit(ListSelectionEvent(Any(), 0, 0, false))
-                }.mapLatest {
-                    coroutineScope {
-                        launch {
-                            val value = downloadConversions.selectedValue
-                            if (value != null) {
-                                conversions.collectLatest {
-                                    val conversion = it[value]
-                                    if (conversion != null) {
-                                        targetMime.text = conversion.target
-                                        spinner.value = conversion.compressionLevel?.toString()?.toFloat() ?: 0.0f
-                                        callTimeout.text = conversion.callTimeout?.toString() ?: ""
-                                        connectTimeout.text = conversion.connectTimeout?.toString() ?: ""
-                                        headersState.value = conversion.headers?.toList().orEmpty()
-                                    } else {
-                                        targetMime.text = ""
-                                        spinner.value = 0.0f
-                                        callTimeout.text = ""
-                                        connectTimeout.text = ""
-                                        headersState.value = emptyList()
-                                    }
-                                }
-                            } else {
-                                targetMime.text = ""
-                                spinner.value = 0.0f
-                                callTimeout.text = ""
-                                connectTimeout.text = ""
-                                headersState.value = emptyList()
-                            }
-
-                            spinner.isVisible = true
-                        }
-                        targetMime
-                            .keyListener()
-                            .filterIsInstance<KeyListenerEvent.Released>()
-                            .onStart { emit(KeyListenerEvent.Released(null)) }
-                            .map {
-                                targetMime.text?.trim()
-                            }.mapLatest { target ->
-                                targetMime.isEnabled = downloadConversions.selectedValue != null
-                                val isMime =
-                                    target != null && target.startsWith("image/") &&
-                                        target.substringAfter("image/").isNotBlank()
-                                val isUrl = target != null && runCatching { URI(target).toURL() }.isSuccess
-                                spinner.isEnabled = isMime
-                                callTimeout.isEnabled = isUrl
-                                connectTimeout.isEnabled = isUrl
-                                headerNameTextField.isEnabled = isUrl
-                                headerValueTextField.isEnabled = isUrl
-                                coroutineScope {
-                                    combine(
-                                        headerNameField,
-                                        headerValueField,
-                                    ) {
-                                        it.all { it.isNotBlank() }
-                                    }.distinctUntilChanged()
-                                        .onEach {
-                                            addHeaderButton.isEnabled = it && isUrl
-                                        }.launchIn(this)
-                                    headersList
-                                        .selection()
-                                        .onEach {
-                                            removeHeaderButton.isEnabled = !headersList.isSelectionEmpty && isUrl
-                                        }.flowOn(Dispatchers.Default)
-                                        .launchIn(this)
-                                }
-                            }.launchIn(this)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "Headers",
+            style = FluentTheme.typography.body,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = name,
+                onValueChange = { name = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                isClearable = false,
+                enabled = isUrl,
+                placeholder = { Text("Name") },
+            )
+            Spacer(Modifier.width(8.dp))
+            TextField(
+                value = value,
+                onValueChange = { value = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                isClearable = false,
+                enabled = isUrl,
+                placeholder = { Text("Value") },
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = {
+                    vm.downloadConversions.update { current ->
+                        val existing = current[key] ?: return@update current
+                        current +
+                            (
+                                key to
+                                    existing.copy(
+                                        headers = existing.headers.orEmpty() + (name to value),
+                                    )
+                            )
                     }
-                }.launchIn(scope)
-        }.bind()
-    }.bind(CC().grow().spanX())
+                    name = ""
+                    value = ""
+                },
+                disabled = !isUrl || name.isBlank(),
+            ) {
+                Text("Add")
+            }
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = {
+                    selectedHeader?.let { header ->
+                        vm.downloadConversions.update { current ->
+                            val existing = current[key] ?: return@update current
+                            val remaining = existing.headers.orEmpty().toMutableMap()
+                            remaining.remove(header)
+                            current + (key to existing.copy(headers = remaining.ifEmpty { null }))
+                        }
+                        selectedHeader = null
+                    }
+                },
+                disabled = !isUrl || selectedHeader == null,
+            ) {
+                Text("Remove")
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        headers.forEach { (headerName, headerValue) ->
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            selectedHeader =
+                                if (selectedHeader == headerName) null else headerName
+                        }.background(
+                            if (selectedHeader == headerName) {
+                                FluentTheme.colors.background.layer.default
+                            } else {
+                                Color.Transparent
+                            },
+                        ).padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "$headerName: $headerValue",
+                    style = FluentTheme.typography.body,
+                )
+            }
+        }
+    }
 }

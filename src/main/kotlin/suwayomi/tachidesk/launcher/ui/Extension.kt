@@ -8,91 +8,101 @@ package suwayomi.tachidesk.launcher.ui
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import net.miginfocom.layout.CC
-import net.miginfocom.layout.LC
-import net.miginfocom.swing.MigLayout
-import suwayomi.tachidesk.launcher.KeyListenerEvent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import io.github.composefluent.FluentTheme
+import io.github.composefluent.component.Button
+import io.github.composefluent.component.Text
+import io.github.composefluent.component.TextField
 import suwayomi.tachidesk.launcher.LauncherViewModel
-import suwayomi.tachidesk.launcher.actions
-import suwayomi.tachidesk.launcher.bind
-import suwayomi.tachidesk.launcher.jTextArea
-import suwayomi.tachidesk.launcher.jTextField
-import suwayomi.tachidesk.launcher.jbutton
-import suwayomi.tachidesk.launcher.jpanel
-import suwayomi.tachidesk.launcher.keyListener
-import suwayomi.tachidesk.launcher.selection
-import javax.swing.JList
-import javax.swing.JScrollPane
 
-@Suppress("ktlint:standard:function-naming")
-fun Extension(
-    vm: LauncherViewModel,
-    scope: CoroutineScope,
-) = jpanel(
-    MigLayout(
-        LC().alignX("center").alignY("center"),
-    ),
-) {
-    jTextArea("Extension stores") {
-        isEditable = false
-    }.bind(CC().wrap())
-    val extensionStores: JList<String> = JList(vm.extensionStores.value.toTypedArray())
-    vm.extensionStores
-        .drop(1)
-        .onEach {
-            extensionStores.setListData(it.toTypedArray())
-        }.flowOn(Dispatchers.Main)
-        .launchIn(scope)
-    val textField = MutableStateFlow("")
-    val jTextField =
-        jTextField(textField.value) {
-            toolTipText =
-                "Add additional stores to Suwayomi, the format of a store is \"https://github.com/MY_ACCOUNT/MY_EXTENSION_STORE\""
-            keyListener()
-                .filterIsInstance<KeyListenerEvent.Released>()
-                .onEach {
-                    textField.value = text?.trim().orEmpty()
-                }.flowOn(Dispatchers.Default)
-                .launchIn(scope)
-        }.bind(CC().grow().spanX())
-    jbutton("Add") {
-        actions()
-            .onEach {
-                val changed = vm.extensionStores.value + textField.value
-                vm.extensionStores.value = changed.distinct()
-                textField.value = ""
-                jTextField.text = ""
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        textField
-            .onEach {
-                isEnabled = it.startsWith("http") && (it.endsWith("json") || it.endsWith("pb") || it.endsWith("pb.gz"))
-            }.flowOn(Dispatchers.Main)
-            .launchIn(scope)
-    }.bind()
-    jbutton("Remove") {
-        actions()
-            .onEach {
-                val changed = vm.extensionStores.value - extensionStores.selectedValuesList.toSet()
-                vm.extensionStores.value = changed.distinct()
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        isEnabled = !extensionStores.isSelectionEmpty
-        extensionStores
-            .selection()
-            .onEach {
-                isEnabled = !extensionStores.isSelectionEmpty
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-    }.bind(CC().wrap())
+@Composable
+fun Extension(vm: LauncherViewModel) {
+    val stores by vm.extensionStores.collectAsState()
+    var selected by remember { mutableStateOf<String?>(null) }
+    var newStore by remember { mutableStateOf("") }
+    val addEnabled =
+        newStore.startsWith("http") &&
+            (newStore.endsWith("json") || newStore.endsWith("pb") || newStore.endsWith("pb.gz"))
 
-    JScrollPane(extensionStores).bind(CC().grow().spanX())
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "Extension stores",
+            style = FluentTheme.typography.body,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = newStore,
+                onValueChange = { newStore = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                isClearable = false,
+                placeholder = {
+                    Text("https://github.com/MY_ACCOUNT/MY_EXTENSION_STORE")
+                },
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = {
+                    vm.extensionStores.value = (stores + newStore).distinct()
+                    newStore = ""
+                },
+                disabled = !addEnabled,
+            ) {
+                Text("Add")
+            }
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = {
+                    selected?.let {
+                        vm.extensionStores.value = (stores - it).distinct()
+                        selected = null
+                    }
+                },
+                disabled = selected == null,
+            ) {
+                Text("Remove")
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        stores.forEach { store ->
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { selected = if (selected == store) null else store }
+                        .background(
+                            if (selected == store) {
+                                FluentTheme.colors.background.layer.default
+                            } else {
+                                Color.Transparent
+                            },
+                        ).padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = store,
+                    style = FluentTheme.typography.body,
+                )
+            }
+        }
+    }
 }

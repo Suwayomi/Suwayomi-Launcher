@@ -8,151 +8,84 @@ package suwayomi.tachidesk.launcher.ui
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import net.miginfocom.layout.CC
-import net.miginfocom.layout.LC
-import net.miginfocom.swing.MigLayout
-import suwayomi.tachidesk.launcher.KeyListenerEvent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.MutableStateFlow
 import suwayomi.tachidesk.launcher.LauncherViewModel
-import suwayomi.tachidesk.launcher.actions
-import suwayomi.tachidesk.launcher.bind
-import suwayomi.tachidesk.launcher.jComboBox
-import suwayomi.tachidesk.launcher.jPasswordField
-import suwayomi.tachidesk.launcher.jTextArea
-import suwayomi.tachidesk.launcher.jTextField
-import suwayomi.tachidesk.launcher.jpanel
-import suwayomi.tachidesk.launcher.keyListener
 import suwayomi.tachidesk.launcher.settings.LauncherSettings.AuthMode
 import kotlin.time.Duration
 
-@Suppress("ktlint:standard:function-naming")
-fun Auth(
-    vm: LauncherViewModel,
-    scope: CoroutineScope,
-) = jpanel(
-    MigLayout(
-        LC().alignX("center").alignY("center"),
-    ),
+@Composable
+fun Auth(vm: LauncherViewModel) {
+    val authMode by vm.authMode.collectAsState()
+    val basicEnabled = authMode != AuthMode.NONE
+    val uiLoginEnabled = authMode == AuthMode.UI_LOGIN
+    StateFlowEnumDropdown(
+        flow = vm.authMode,
+        label = "Auth mode",
+        tooltip = "default: NONE",
+    )
+    StateFlowTextFieldRow(
+        flow = vm.authUsername,
+        label = "Username",
+        tooltip = "default: \"\"",
+        enabled = basicEnabled,
+    )
+    StateFlowTextFieldRow(
+        flow = vm.authPassword,
+        label = "Password",
+        tooltip = "default: \"\"",
+        enabled = basicEnabled,
+        password = true,
+    )
+    StateFlowTextFieldRow(
+        flow = vm.jwtAudience,
+        label = "JWT Audience",
+        tooltip = "default: \"suwayomi-server-api\"",
+        enabled = uiLoginEnabled,
+    )
+    DurationField(
+        flow = vm.jwtTokenExpiry,
+        label = "JWT Token Expiry",
+        tooltip = "default: 5m ; range: [0s, +∞]",
+        enabled = uiLoginEnabled,
+    )
+    DurationField(
+        flow = vm.jwtRefreshExpiry,
+        label = "JWT Refresh Expiry",
+        tooltip = "default: 60d ; range: [0s, +∞]",
+        enabled = uiLoginEnabled,
+    )
+}
+
+/** A text field whose value is a [Duration]; committed only when parseable. */
+@Composable
+private fun DurationField(
+    flow: MutableStateFlow<Duration>,
+    label: String,
+    tooltip: String,
+    enabled: Boolean,
 ) {
-    jTextArea("Auth mode") {
-        isEditable = false
-    }.bind()
-    jComboBox(AuthMode.entries.toTypedArray()) {
-        selectedItem = vm.authMode.value
-        toolTipText = "default: NONE"
-        actions()
-            .onEach {
-                vm.authMode.value = (selectedItem as AuthMode)
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-    }.bind(CC().grow().spanX().wrap())
-
-    jTextArea("Username") {
-        isEditable = false
-    }.bind()
-    jTextField(vm.authUsername.value) {
-        isEnabled = vm.authMode.value != AuthMode.NONE
-        vm.authMode
-            .onEach {
-                isEnabled = it != AuthMode.NONE
-            }.launchIn(scope)
-        toolTipText = "default: \"\""
-        keyListener()
-            .filterIsInstance<KeyListenerEvent.Released>()
-            .onEach {
-                vm.authUsername.value = text?.trim().orEmpty()
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        columns = 10 // todo why?
-    }.bind(CC().grow().spanX().wrap())
-
-    jTextArea("Password") {
-        isEditable = false
-    }.bind()
-    jPasswordField(vm.authPassword.value) {
-        isEnabled = vm.authMode.value != AuthMode.NONE
-        vm.authMode
-            .onEach {
-                isEnabled = it != AuthMode.NONE
-            }.launchIn(scope)
-        toolTipText = "default: \"\""
-        keyListener()
-            .filterIsInstance<KeyListenerEvent.Released>()
-            .onEach {
-                vm.authPassword.value = password?.concatToString()?.trim().orEmpty()
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        columns = 10 // todo why?
-    }.bind(CC().grow().spanX())
-
-    jTextArea("JWT Audience") {
-        isEditable = false
-    }.bind()
-    jTextField(vm.jwtAudience.value) {
-        isEnabled = vm.authMode.value == AuthMode.UI_LOGIN
-        vm.authMode
-            .onEach {
-                isEnabled = it == AuthMode.UI_LOGIN
-            }.launchIn(scope)
-        toolTipText = "default: \"suwayomi-server-api\""
-        keyListener()
-            .filterIsInstance<KeyListenerEvent.Released>()
-            .onEach {
-                vm.jwtAudience.value = text?.trim().orEmpty()
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        columns = 10 // todo why?
-    }.bind(CC().grow().spanX().wrap())
-
-    jTextArea("JWT Token Expiry") {
-        isEditable = false
-    }.bind()
-    jTextField(vm.jwtTokenExpiry.value.toString()) {
-        toolTipText = "default: 5m ; range: [0s, +∞]"
-        isEnabled = vm.authMode.value == AuthMode.UI_LOGIN
-        vm.authMode
-            .onEach {
-                isEnabled = it == AuthMode.UI_LOGIN
-            }.launchIn(scope)
-        keyListener()
-            .filterIsInstance<KeyListenerEvent.Released>()
-            .map {
-                text?.trim()
-            }.onEach {
-                if (!it.isNullOrBlank() && runCatching { Duration.parse(it) }.isSuccess) {
-                    vm.jwtTokenExpiry.value = Duration.parse(it)
-                }
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        columns = 10
-    }.bind(CC().grow().spanX().wrap())
-
-    jTextArea("JWT Refresh Expiry") {
-        isEditable = false
-    }.bind()
-    jTextField(vm.jwtRefreshExpiry.value.toString()) {
-        toolTipText = "default: 60d ; range: [0s, +∞]"
-        isEnabled = vm.authMode.value == AuthMode.UI_LOGIN
-        vm.authMode
-            .onEach {
-                isEnabled = it == AuthMode.UI_LOGIN
-            }.launchIn(scope)
-        keyListener()
-            .filterIsInstance<KeyListenerEvent.Released>()
-            .map {
-                text?.trim()
-            }.onEach {
-                if (!it.isNullOrBlank() && runCatching { Duration.parse(it) }.isSuccess) {
-                    vm.jwtRefreshExpiry.value = Duration.parse(it)
-                }
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        columns = 10
-    }.bind(CC().grow().spanX().wrap())
+    val value by flow.collectAsState()
+    var text by remember { mutableStateOf(value.toString()) }
+    LaunchedEffect(value) { text = value.toString() }
+    TextFieldRow(
+        label = label,
+        value = text,
+        onValueChange = {
+            text = it
+            it
+                .trim()
+                .takeIf(String::isNotBlank)
+                ?.let { trimmed -> runCatching { Duration.parse(trimmed) }.getOrNull() }
+                ?.let { parsed -> flow.value = parsed }
+        },
+        tooltip = tooltip,
+        enabled = enabled,
+    )
 }
