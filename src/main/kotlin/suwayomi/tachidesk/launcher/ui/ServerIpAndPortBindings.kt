@@ -22,7 +22,7 @@ fun ServerIpAndPortBindings(vm: LauncherViewModel) {
             label = "IP",
             description = "Where to expose the server",
             icon = Icons.Regular.Link,
-            tooltip = "default: \"0.0.0.0\" ; Where to expose the server",
+            tooltip = "default: \"0.0.0.0\"",
             validate = {
                 it.count { c -> c == '.' } == 3 &&
                     it.split('.').all { part ->

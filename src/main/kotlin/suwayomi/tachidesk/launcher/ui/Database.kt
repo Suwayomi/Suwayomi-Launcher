@@ -61,7 +61,7 @@ fun Database(vm: LauncherViewModel) {
             label = "Database Schema",
             description = "The name of the database schema that is going to be used",
             icon = Icons.Regular.Tag,
-            tooltip = "default: \"suwayomi\" ; The name of the database schema that is going to be used",
+            tooltip = "default: \"suwayomi\"",
             enabled = notH2,
         )
         StateFlowToggleRow(
@@ -69,7 +69,7 @@ fun Database(vm: LauncherViewModel) {
             label = "Use Hikari Connection Pool",
             description = "Use Hikari Connection Pool to connect to the database.",
             icon = Icons.Regular.Options,
-            tooltip = "default: true ; Use Hikari Connection Pool to connect to the database.",
+            tooltip = "default: true",
         )
         StateFlowNumberStepper(
             flow = vm.hikariMaxPoolSize,
@@ -78,9 +78,7 @@ fun Database(vm: LauncherViewModel) {
             icon = Icons.Regular.ReOrder,
             min = 0,
             max = 9999,
-            tooltip =
-                "default: 6 ; range: [1, +∞] ; The maximum number of actual connections to the database ; " +
-                    "See https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing",
+            tooltip = "default: 6 ; range: [1, +∞]",
             enabled = hikari,
         )
     }

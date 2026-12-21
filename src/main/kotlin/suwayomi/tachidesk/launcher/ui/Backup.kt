@@ -31,7 +31,7 @@ fun Backup(vm: LauncherViewModel) {
             label = "Backup Time",
             description = "Daily backup time (HH:MM)",
             icon = Icons.Regular.Clock,
-            tooltip = "default: \"00:00\" ; Daily backup time (HH:MM) ; range: [00:00, 23:59]",
+            tooltip = "default: \"00:00\" ; range: [00:00, 23:59]",
             validate = ::isValidBackupTime,
         )
         StateFlowNumberStepper(
@@ -41,7 +41,7 @@ fun Backup(vm: LauncherViewModel) {
             icon = Icons.Regular.ArrowSync,
             min = 0,
             max = 14,
-            tooltip = "default: 1 ; range: [0, +∞] ; 0 == disabled ; Time in days",
+            tooltip = "default: 1 ; range: [0, +∞]",
         )
         StateFlowNumberStepper(
             flow = vm.backupTTL,
@@ -50,7 +50,7 @@ fun Backup(vm: LauncherViewModel) {
             icon = Icons.Regular.History,
             min = 0,
             max = 30,
-            tooltip = "default: 14 ; range: [0, +∞] ; 0 == disabled ; Backup retention in days",
+            tooltip = "default: 14 ; range: [0, +∞]",
         )
         StateFlowToggleRow(vm.autoBackupIncludeManga, "Auto-Backup Manga", icon = Icons.Regular.Save, tooltip = "default: true")
         StateFlowToggleRow(vm.autoBackupIncludeCategories, "Auto-Backup Categories", icon = Icons.Regular.Save, tooltip = "default: true")

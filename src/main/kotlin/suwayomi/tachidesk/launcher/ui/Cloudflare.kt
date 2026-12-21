@@ -27,7 +27,7 @@ fun Cloudflare(vm: LauncherViewModel) {
             label = "Use FlareSolverr",
             description = "Use FlareSolverr instance to bypass Cloudflare.",
             icon = Icons.Regular.Cloud,
-            tooltip = "default: false ; Use FlareSolverr instance to bypass Cloudflare.",
+            tooltip = "default: false",
         )
         StateFlowTextFieldRow(
             flow = vm.flareSolverrUrl,
@@ -43,14 +43,14 @@ fun Cloudflare(vm: LauncherViewModel) {
             icon = Icons.Regular.Clock,
             min = 10,
             max = Int.MAX_VALUE,
-            tooltip = "default: 60 ; range: [0, +∞] ; Time in seconds for FlareSolverr to run, will fail if it goes over",
+            tooltip = "default: 60 ; range: [0, +∞]",
         )
         StateFlowTextFieldRow(
             flow = vm.flareSolverrSessionName,
             label = "FlareSolverr Session",
             description = "FlareSolver session name",
             icon = Icons.Regular.Tag,
-            tooltip = "default: \"suwayomi\" ; FlareSolver session name",
+            tooltip = "default: \"suwayomi\"",
         )
         StateFlowNumberStepper(
             flow = vm.flareSolverrSessionTtl,
@@ -59,14 +59,14 @@ fun Cloudflare(vm: LauncherViewModel) {
             icon = Icons.Regular.History,
             min = 2,
             max = Int.MAX_VALUE,
-            tooltip = "default: 15 ; range: [0, +∞] ; Time in minutes for FlareSolverr session time to live",
+            tooltip = "default: 15 ; range: [0, +∞]",
         )
         StateFlowToggleRow(
             flow = vm.flareSolverrAsResponseFallback,
             label = "FlareSolverr as fallback",
             description = "Use FlareSolverr response as fallback.",
             icon = Icons.Regular.ArrowForward,
-            tooltip = "default: false ; Use FlareSolverr response as fallback.",
+            tooltip = "default: false",
         )
     }
 }

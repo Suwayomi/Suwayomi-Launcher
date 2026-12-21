@@ -22,7 +22,7 @@ fun Downloader(vm: LauncherViewModel) {
             label = "Download as CBZ",
             description = "Download chapters as CBZ files.",
             icon = Icons.Regular.Image,
-            tooltip = "default: false ; Download chapters as CBZ files.",
+            tooltip = "default: false",
         )
         StateFlowDirectoryField(
             flow = vm.downloadsPath,

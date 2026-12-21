@@ -50,7 +50,7 @@ fun WebUI(vm: LauncherViewModel) {
             label = "Open in browser",
             description = "Open client on startup",
             icon = Icons.Regular.Open,
-            tooltip = "default: true ; Open client on startup",
+            tooltip = "default: true",
             enabled = webUIEnabled,
         )
         StateFlowEnumDropdown(
@@ -72,9 +72,7 @@ fun WebUI(vm: LauncherViewModel) {
             label = "WebUI Channel",
             description = "The WebUI version that should be used",
             icon = Icons.Regular.Tag,
-            tooltip =
-                "default: STABLE ; \"BUNDLED\" (the version bundled with the server release), " +
-                    "\"STABLE\" or \"PREVIEW\" - the WebUI version that should be used",
+            tooltip = "default: STABLE",
             enabled = webUIEnabled,
         )
         ToggleRow(
@@ -102,9 +100,7 @@ fun WebUI(vm: LauncherViewModel) {
             label = "WebUI SubPath",
             description = "Serve WebUI under a subpath (e.g., /manga). Leave empty for root path.",
             icon = Icons.Regular.Link,
-            tooltip =
-                "default: \"\" ; Serve WebUI under a subpath (e.g., /manga). Leave empty for root path. " +
-                    "Must start with / if specified.",
+            tooltip = "default: \"\"",
             validate = { subpathRegex.matches(it) },
         )
     }

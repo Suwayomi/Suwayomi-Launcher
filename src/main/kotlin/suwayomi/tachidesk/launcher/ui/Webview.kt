@@ -21,7 +21,7 @@ fun Webview(vm: LauncherViewModel) {
             label = "KCEF Enabled",
             description = "Enable the WebView via CEF (Chromium)",
             icon = Icons.Regular.Open,
-            tooltip = "default: true ; Enable the WebView via CEF (Chromium)",
+            tooltip = "default: true",
         )
     }
 }

@@ -23,10 +23,7 @@ fun Requests(vm: LauncherViewModel) {
             icon = Icons.Regular.ReOrder,
             min = 6,
             max = 20,
-            tooltip =
-                "default: 6 ; range: [1, 20] ; How many different sources can do requests " +
-                    "(library update, downloads) in parallel. Library update/downloads are " +
-                    "grouped by source and all manga of a source are updated/downloaded synchronously",
+            tooltip = "default: 6 ; range: [1, 20]",
         )
     }
 }
