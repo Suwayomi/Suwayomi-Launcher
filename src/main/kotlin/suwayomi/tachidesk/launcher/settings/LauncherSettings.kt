@@ -65,5 +65,14 @@ class LauncherSettings {
             StringOrNullAdapter,
         )
 
+    fun jvmArgs(): LauncherPreference<String> =
+        LauncherPreference(
+            "jvmArgs",
+            "jvmArgs",
+            "",
+            settings,
+            StringAdapter,
+        )
+
     fun getProperties() = listOf(rootDir()).mapNotNull { it.getProperty() }
 }

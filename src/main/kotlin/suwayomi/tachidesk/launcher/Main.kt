@@ -162,7 +162,7 @@ private fun LauncherContent(
                 "Cloudflare" to Icons.Regular.Cloud,
                 "Database" to Icons.Regular.Document,
                 "Webview" to Icons.Regular.Open,
-                "Root Directory" to Icons.Regular.Home,
+                "Launcher" to Icons.Regular.Home,
             )
         }
 

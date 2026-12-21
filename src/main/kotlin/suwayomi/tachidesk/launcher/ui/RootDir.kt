@@ -39,4 +39,10 @@ fun RootDir(vm: LauncherViewModel) {
         },
         tooltip = "default: \"\"",
     )
+    StateFlowTextFieldRow(
+        flow = vm.jvmArgs,
+        label = "JVM arguments",
+        tooltip = "default: \"\" ; Extra JVM arguments passed to the server process, e.g. -Xmx4G -XX:+UseG1GC",
+        validate = { true },
+    )
 }

@@ -53,6 +53,7 @@ class LauncherViewModel {
 
     private val settings = LauncherSettings()
     val rootDir = settings.rootDir().asStateFlow(scope)
+    val jvmArgs = settings.jvmArgs().asStateFlow(scope)
     private val config =
         rootDir
             .drop(1)
@@ -236,7 +237,16 @@ class LauncherViewModel {
 
             logger.debug { "Properties:\n" + properties.joinToString(separator = "\n") }
             delay(100)
-            ProcessBuilder(java, *properties.toTypedArray(), "--add-exports=java.desktop/sun.awt=ALL-UNNAMED", "-jar", jarFile).start()
+            val jvmArgList = parseJvmArgs(jvmArgs.value)
+            logger.debug { "JVM arguments: ${jvmArgList.joinToString(" ")}" }
+            ProcessBuilder(
+                java,
+                *jvmArgList.toTypedArray(),
+                *properties.toTypedArray(),
+                "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
+                "-jar",
+                jarFile,
+            ).start()
             exitProcess(0)
         }
     }
@@ -276,6 +286,37 @@ class LauncherViewModel {
         }
 
         private fun getRootDir(rootDir: String?): String = rootDir ?: AppDirs { appName = "Tachidesk" }.getUserDataDir()
+
+        /** Splits a JVM argument string on whitespace, honouring single/double quotes. */
+        private fun parseJvmArgs(args: String): List<String> {
+            val result = mutableListOf<String>()
+            val current = StringBuilder()
+            var quote: Char? = null
+            for (c in args) {
+                when {
+                    quote != null -> {
+                        if (c == quote) quote = null else current.append(c)
+                    }
+
+                    c == '"' || c == '\'' -> {
+                        quote = c
+                    }
+
+                    c.isWhitespace() -> {
+                        if (current.isNotEmpty()) {
+                            result.add(current.toString())
+                            current.clear()
+                        }
+                    }
+
+                    else -> {
+                        current.append(c)
+                    }
+                }
+            }
+            if (current.isNotEmpty()) result.add(current.toString())
+            return result
+        }
 
         fun reset() {
             val settings = LauncherSettings()
