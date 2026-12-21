@@ -74,9 +74,10 @@ fun RootDir(vm: LauncherViewModel) {
             modifier = Modifier.weight(1f),
             singleLine = true,
             isClearable = false,
+            placeholder = { Text(LauncherSettings.DEFAULT_JVM_ARGS) },
         )
         Spacer(Modifier.width(8.dp))
-        TooltipBox(tooltip = { Text("Copy the recommended flags") }) {
+        TooltipBox(tooltip = { Text("Copy the default flags") }) {
             Button(
                 onClick = {
                     Toolkit.getDefaultToolkit().systemClipboard.setContents(
@@ -86,7 +87,7 @@ fun RootDir(vm: LauncherViewModel) {
                 },
                 iconOnly = true,
             ) {
-                Icon(Icons.Regular.Copy, contentDescription = "Copy recommended flags")
+                Icon(Icons.Regular.Copy, contentDescription = "Copy default flags")
             }
         }
         Spacer(Modifier.width(8.dp))
