@@ -59,8 +59,6 @@ dependencies {
     implementation(libs.kotlinlogging)
 
     // UI
-    implementation(libs.darklaf)
-    implementation(libs.miglayout)
     implementation(compose.desktop.currentOs)
     implementation(libs.fluent)
     implementation(libs.fluent.icons.core)

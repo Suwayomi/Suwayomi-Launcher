@@ -13,7 +13,6 @@ kotlin-test-junit5 = { module = "org.jetbrains.kotlin:kotlin-test-junit5", versi
 # Coroutines
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-jdk8 = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-jdk8", version.ref = "coroutines" }
-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
 # Logging
@@ -35,8 +34,6 @@ config4k = "io.github.config4k:config4k:0.7.0"
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 
 # UI
-darklaf = "com.github.weisj:darklaf-core:3.1.1"
-miglayout = "com.miglayout:miglayout-swing:11.5.2"
 fluent = { module = "com.github.Syer10.compose-fluent-ui:fluent-desktop", version.ref = "fluent" }
 fluent-icons-core = { module = "com.github.Syer10.compose-fluent-ui:fluent-icons-core-desktop", version.ref = "fluent" }
 fluent-decorated-window = { module = "com.github.Syer10.compose-fluent-ui:decorated-window-fluent", version.ref = "fluent" }
@@ -63,5 +60,4 @@ compose = { id = "org.jetbrains.compose", version.ref = "compose" }
 coroutines = [
     "coroutines-core",
     "coroutines-jdk8",
-    "coroutines-swing",
 ]
