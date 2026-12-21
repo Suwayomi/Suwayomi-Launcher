@@ -43,66 +43,68 @@ fun Extension(vm: LauncherViewModel) {
         newStore.startsWith("http") &&
             (newStore.endsWith("json") || newStore.endsWith("pb") || newStore.endsWith("pb.gz"))
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "Extension stores",
-            style = FluentTheme.typography.body,
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextField(
-                value = newStore,
-                onValueChange = { newStore = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                isClearable = false,
-                placeholder = {
-                    Text("https://github.com/MY_ACCOUNT/MY_EXTENSION_STORE", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                },
+    SettingsCard {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Extension stores",
+                style = FluentTheme.typography.body,
             )
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    vm.extensionStores.value = (stores + newStore).distinct()
-                    newStore = ""
-                },
-                disabled = !addEnabled,
-            ) {
-                Text("Add")
-            }
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    selected?.let {
-                        vm.extensionStores.value = (stores - it).distinct()
-                        selected = null
-                    }
-                },
-                disabled = selected == null,
-            ) {
-                Text("Remove")
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        stores.forEach { store ->
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { selected = if (selected == store) null else store }
-                        .background(
-                            if (selected == store) {
-                                FluentTheme.colors.background.layer.default
-                            } else {
-                                Color.Transparent
-                            },
-                        ).padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = store,
-                    style = FluentTheme.typography.body,
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextField(
+                    value = newStore,
+                    onValueChange = { newStore = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    isClearable = false,
+                    placeholder = {
+                        Text("https://github.com/MY_ACCOUNT/MY_EXTENSION_STORE", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
                 )
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    onClick = {
+                        vm.extensionStores.value = (stores + newStore).distinct()
+                        newStore = ""
+                    },
+                    disabled = !addEnabled,
+                ) {
+                    Text("Add")
+                }
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    onClick = {
+                        selected?.let {
+                            vm.extensionStores.value = (stores - it).distinct()
+                            selected = null
+                        }
+                    },
+                    disabled = selected == null,
+                ) {
+                    Text("Remove")
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            stores.forEach { store ->
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { selected = if (selected == store) null else store }
+                            .background(
+                                if (selected == store) {
+                                    FluentTheme.colors.background.layer.default
+                                } else {
+                                    Color.Transparent
+                                },
+                            ).padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = store,
+                        style = FluentTheme.typography.body,
+                    )
+                }
             }
         }
     }

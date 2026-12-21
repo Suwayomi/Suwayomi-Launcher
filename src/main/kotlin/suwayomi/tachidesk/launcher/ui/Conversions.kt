@@ -52,75 +52,77 @@ fun Conversions(vm: LauncherViewModel) {
         newKey == "default" ||
             (newKey.startsWith("image/") && newKey.substringAfter("image/").isNotBlank())
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "Conversions:",
-            style = FluentTheme.typography.body,
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextField(
-                value = newKey,
-                onValueChange = { newKey = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                isClearable = false,
-                placeholder = { Text("image/png or default") },
+    SettingsCard {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Conversions:",
+                style = FluentTheme.typography.body,
             )
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    vm.downloadConversions.value =
-                        conversions + (newKey to DownloadConversion("none"))
-                    newKey = ""
-                },
-                disabled = !addEnabled,
-            ) {
-                Text("Add")
-            }
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    selected?.let { key ->
-                        vm.downloadConversions.value = conversions - key
-                        selected = null
-                    }
-                },
-                disabled = selected == null,
-            ) {
-                Text("Remove")
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.weight(1f)) {
-                conversions.keys.forEach { key ->
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { selected = if (selected == key) null else key }
-                                .background(
-                                    if (selected == key) {
-                                        FluentTheme.colors.background.layer.default
-                                    } else {
-                                        Color.Transparent
-                                    },
-                                ).padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = key,
-                            style = FluentTheme.typography.body,
-                        )
-                    }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextField(
+                    value = newKey,
+                    onValueChange = { newKey = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    isClearable = false,
+                    placeholder = { Text("image/png or default") },
+                )
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    onClick = {
+                        vm.downloadConversions.value =
+                            conversions + (newKey to DownloadConversion("none"))
+                        newKey = ""
+                    },
+                    disabled = !addEnabled,
+                ) {
+                    Text("Add")
+                }
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    onClick = {
+                        selected?.let { key ->
+                            vm.downloadConversions.value = conversions - key
+                            selected = null
+                        }
+                    },
+                    disabled = selected == null,
+                ) {
+                    Text("Remove")
                 }
             }
-            val key = selected
-            val conversion = key?.let { conversions[it] }
-            Column(modifier = Modifier.weight(2f).padding(start = 16.dp)) {
-                if (key != null && conversion != null) {
-                    ConversionEditor(key, conversion, vm)
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    conversions.keys.forEach { key ->
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selected = if (selected == key) null else key }
+                                    .background(
+                                        if (selected == key) {
+                                            FluentTheme.colors.background.layer.default
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                    ).padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = key,
+                                style = FluentTheme.typography.body,
+                            )
+                        }
+                    }
+                }
+                val key = selected
+                val conversion = key?.let { conversions[it] }
+                Column(modifier = Modifier.weight(2f).padding(start = 16.dp)) {
+                    if (key != null && conversion != null) {
+                        ConversionEditor(key, conversion, vm)
+                    }
                 }
             }
         }

@@ -9,6 +9,8 @@ package suwayomi.tachidesk.launcher.ui
  */
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -43,6 +45,7 @@ import io.github.composefluent.icons.Icons
 import io.github.composefluent.icons.regular.Add
 import io.github.composefluent.icons.regular.Folder
 import io.github.composefluent.icons.regular.Subtract
+import io.github.composefluent.surface.Card
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.awt.FileDialog
@@ -52,44 +55,77 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.isWritable
 
 /**
- * A settings row: a fixed-width label on the left and the control on the
- * right, mirroring the label/control layout of the old Swing panels.
+ * A rounded card that groups settings rows, mirroring the grouped cards of the
+ * Windows Settings app.
+ */
+@Composable
+fun SettingsCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            content = content,
+        )
+    }
+}
+
+/**
+ * A settings row in the Windows Settings style: an optional leading icon, the
+ * label with an optional secondary description beneath it, and the control
+ * right-aligned.
  */
 @OptIn(ExperimentalFluentApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun SettingRow(
     label: String,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.width(160.dp),
-            style = FluentTheme.typography.body,
-            color = FluentTheme.colors.text.text.primary,
-        )
-        val control = @Composable {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                content()
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null)
+            Spacer(Modifier.width(12.dp))
+        }
+        Column {
+            Text(
+                text = label,
+                style = FluentTheme.typography.body,
+                color = FluentTheme.colors.text.text.primary,
+            )
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = FluentTheme.typography.caption,
+                    color = FluentTheme.colors.text.text.secondary,
+                )
             }
         }
+        Spacer(Modifier.width(12.dp))
         if (tooltip != null) {
             TooltipBox(
                 tooltip = { Text(tooltip) },
                 modifier = Modifier.weight(1f),
             ) {
-                control()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = content,
+                )
             }
         } else {
-            control()
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
         }
     }
 }
@@ -100,11 +136,19 @@ fun ToggleRow(
     label: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    SettingRow(label = label, tooltip = tooltip, modifier = modifier) {
+    SettingRow(
+        label = label,
+        description = description,
+        icon = icon,
+        tooltip = tooltip,
+        modifier = modifier,
+    ) {
         Spacer(Modifier.weight(1f))
         Switcher(
             checked = checked,
@@ -120,19 +164,26 @@ fun TextFieldRow(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     password: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    SettingRow(label = label, tooltip = tooltip, modifier = modifier) {
+    SettingRow(
+        label = label,
+        description = description,
+        icon = icon,
+        tooltip = tooltip,
+        modifier = modifier,
+    ) {
         TextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.weight(1f),
             enabled = enabled,
             singleLine = true,
-            maxLines = 1,
             isClearable = false,
             visualTransformation =
                 if (password) {
@@ -153,12 +204,20 @@ fun NumberStepper(
     min: Int,
     max: Int,
     step: Int = 1,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     var text by remember(value) { mutableStateOf(value.toString()) }
-    SettingRow(label = label, tooltip = tooltip, modifier = modifier) {
+    SettingRow(
+        label = label,
+        description = description,
+        icon = icon,
+        tooltip = tooltip,
+        modifier = modifier,
+    ) {
         StepperButton(
             onClick = { onValueChange((value - step).coerceIn(min, max)) },
             enabled = enabled && value > min,
@@ -173,7 +232,6 @@ fun NumberStepper(
             modifier = Modifier.weight(1f),
             enabled = enabled,
             singleLine = true,
-            maxLines = 1,
             isClearable = false,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
@@ -193,13 +251,21 @@ fun DoubleStepper(
     onValueChange: (Double) -> Unit,
     min: Double,
     max: Double,
-    step: Double,
+    step: Double = 0.1,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     var text by remember(value) { mutableStateOf(value.toString()) }
-    SettingRow(label = label, tooltip = tooltip, modifier = modifier) {
+    SettingRow(
+        label = label,
+        description = description,
+        icon = icon,
+        tooltip = tooltip,
+        modifier = modifier,
+    ) {
         StepperButton(
             onClick = { onValueChange((value - step).coerceIn(min, max)) },
             enabled = enabled && value > min,
@@ -214,7 +280,6 @@ fun DoubleStepper(
             modifier = Modifier.weight(1f),
             enabled = enabled,
             singleLine = true,
-            maxLines = 1,
             isClearable = false,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
@@ -232,6 +297,8 @@ fun <E : Enum<E>> EnumDropdown(
     label: String,
     value: E,
     onValueChange: (E) -> Unit,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -243,7 +310,13 @@ fun <E : Enum<E>> EnumDropdown(
                 .orEmpty()
         }
     val selected = entries.indexOf(value).takeIf { it >= 0 }
-    SettingRow(label = label, tooltip = tooltip, modifier = modifier) {
+    SettingRow(
+        label = label,
+        description = description,
+        icon = icon,
+        tooltip = tooltip,
+        modifier = modifier,
+    ) {
         ComboBox(
             items = entries.map { it.name },
             selected = selected,
@@ -260,18 +333,25 @@ fun DirectoryField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    SettingRow(label = label, tooltip = tooltip, modifier = modifier) {
+    SettingRow(
+        label = label,
+        description = description,
+        icon = icon,
+        tooltip = tooltip,
+        modifier = modifier,
+    ) {
         TextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.weight(1f),
             enabled = enabled,
             singleLine = true,
-            maxLines = 1,
             isClearable = false,
         )
         Spacer(Modifier.width(8.dp))
@@ -297,6 +377,8 @@ fun DirectoryField(
 fun StateFlowToggleRow(
     flow: MutableStateFlow<Boolean>,
     label: String,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -306,6 +388,8 @@ fun StateFlowToggleRow(
         label = label,
         checked = checked,
         onCheckedChange = { flow.value = it },
+        description = description,
+        icon = icon,
         tooltip = tooltip,
         enabled = enabled,
         modifier = modifier,
@@ -321,6 +405,8 @@ fun StateFlowToggleRow(
 fun StateFlowTextFieldRow(
     flow: MutableStateFlow<String>,
     label: String,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     password: Boolean = false,
@@ -339,6 +425,8 @@ fun StateFlowTextFieldRow(
                 flow.value = it
             }
         },
+        description = description,
+        icon = icon,
         tooltip = tooltip,
         enabled = enabled,
         password = password,
@@ -353,7 +441,8 @@ fun StateFlowNumberStepper(
     label: String,
     min: Int,
     max: Int,
-    step: Int = 1,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -365,7 +454,8 @@ fun StateFlowNumberStepper(
         onValueChange = { flow.value = it },
         min = min,
         max = max,
-        step = step,
+        description = description,
+        icon = icon,
         tooltip = tooltip,
         enabled = enabled,
         modifier = modifier,
@@ -379,7 +469,9 @@ fun StateFlowDoubleStepper(
     label: String,
     min: Double,
     max: Double,
-    step: Double,
+    step: Double = 0.1,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -392,17 +484,21 @@ fun StateFlowDoubleStepper(
         min = min,
         max = max,
         step = step,
+        description = description,
+        icon = icon,
         tooltip = tooltip,
         enabled = enabled,
         modifier = modifier,
     )
 }
 
-/** [EnumDropdown] bound to a [StateFlow] of an enum. */
+/** [EnumDropdown] bound to a [StateFlow] of E. */
 @Composable
 fun <E : Enum<E>> StateFlowEnumDropdown(
     flow: MutableStateFlow<E>,
     label: String,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -412,6 +508,8 @@ fun <E : Enum<E>> StateFlowEnumDropdown(
         label = label,
         value = value,
         onValueChange = { flow.value = it },
+        description = description,
+        icon = icon,
         tooltip = tooltip,
         enabled = enabled,
         modifier = modifier,
@@ -427,6 +525,8 @@ fun <E : Enum<E>> StateFlowEnumDropdown(
 fun StateFlowDirectoryField(
     flow: MutableStateFlow<String>,
     label: String,
+    description: String? = null,
+    icon: ImageVector? = null,
     tooltip: String? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -446,6 +546,8 @@ fun StateFlowDirectoryField(
                 flow.value = it
             }
         },
+        description = description,
+        icon = icon,
         tooltip = tooltip,
         enabled = enabled,
         modifier = modifier,

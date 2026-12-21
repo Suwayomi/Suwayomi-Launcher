@@ -9,43 +9,62 @@ package suwayomi.tachidesk.launcher.ui
  */
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import io.github.composefluent.icons.Icons
+import io.github.composefluent.icons.regular.ArrowSync
+import io.github.composefluent.icons.regular.Clock
+import io.github.composefluent.icons.regular.Folder
+import io.github.composefluent.icons.regular.History
+import io.github.composefluent.icons.regular.Save
 import suwayomi.tachidesk.launcher.LauncherViewModel
 
 @Composable
 fun Backup(vm: LauncherViewModel) {
-    StateFlowDirectoryField(
-        flow = vm.backupPath,
-        label = "Backups path",
-        tooltip = "default: \"\"",
-    )
-    StateFlowTextFieldRow(
-        flow = vm.backupTime,
-        label = "Backup Time",
-        tooltip = "default: \"00:00\" ; Daily backup time (HH:MM) ; range: [00:00, 23:59]",
-        validate = ::isValidBackupTime,
-    )
-    StateFlowNumberStepper(
-        flow = vm.backupInterval,
-        label = "Backup Interval",
-        min = 0,
-        max = 14,
-        tooltip = "default: 1 ; range: [0, +∞] ; 0 == disabled ; Time in days",
-    )
-    StateFlowNumberStepper(
-        flow = vm.backupTTL,
-        label = "Backup TTL",
-        min = 0,
-        max = 30,
-        tooltip = "default: 14 ; range: [0, +∞] ; 0 == disabled ; Backup retention in days",
-    )
-    StateFlowToggleRow(vm.autoBackupIncludeManga, "Auto-Backup Manga", "default: true")
-    StateFlowToggleRow(vm.autoBackupIncludeCategories, "Auto-Backup Categories", "default: true")
-    StateFlowToggleRow(vm.autoBackupIncludeChapters, "Auto-Backup Chapters", "default: true")
-    StateFlowToggleRow(vm.autoBackupIncludeTracking, "Auto-Backup Tracking", "default: true")
-    StateFlowToggleRow(vm.autoBackupIncludeHistory, "Auto-Backup History", "default: true")
-    StateFlowToggleRow(vm.autoBackupIncludeClientData, "Auto-Backup Client Data", "default: true")
-    StateFlowToggleRow(vm.autoBackupIncludeServerSettings, "Auto-Backup Server Settings", "default: true")
+    SettingsCard {
+        StateFlowDirectoryField(
+            flow = vm.backupPath,
+            label = "Backups path",
+            icon = Icons.Regular.Folder,
+            tooltip = "default: \"\"",
+        )
+        StateFlowTextFieldRow(
+            flow = vm.backupTime,
+            label = "Backup Time",
+            description = "Daily backup time (HH:MM)",
+            icon = Icons.Regular.Clock,
+            tooltip = "default: \"00:00\" ; Daily backup time (HH:MM) ; range: [00:00, 23:59]",
+            validate = ::isValidBackupTime,
+        )
+        StateFlowNumberStepper(
+            flow = vm.backupInterval,
+            label = "Backup Interval",
+            description = "Time in days between backups; 0 disables",
+            icon = Icons.Regular.ArrowSync,
+            min = 0,
+            max = 14,
+            tooltip = "default: 1 ; range: [0, +∞] ; 0 == disabled ; Time in days",
+        )
+        StateFlowNumberStepper(
+            flow = vm.backupTTL,
+            label = "Backup TTL",
+            description = "Backup retention in days; 0 disables",
+            icon = Icons.Regular.History,
+            min = 0,
+            max = 30,
+            tooltip = "default: 14 ; range: [0, +∞] ; 0 == disabled ; Backup retention in days",
+        )
+        StateFlowToggleRow(vm.autoBackupIncludeManga, "Auto-Backup Manga", icon = Icons.Regular.Save, tooltip = "default: true")
+        StateFlowToggleRow(vm.autoBackupIncludeCategories, "Auto-Backup Categories", icon = Icons.Regular.Save, tooltip = "default: true")
+        StateFlowToggleRow(vm.autoBackupIncludeChapters, "Auto-Backup Chapters", icon = Icons.Regular.Save, tooltip = "default: true")
+        StateFlowToggleRow(vm.autoBackupIncludeTracking, "Auto-Backup Tracking", icon = Icons.Regular.Save, tooltip = "default: true")
+        StateFlowToggleRow(vm.autoBackupIncludeHistory, "Auto-Backup History", icon = Icons.Regular.Save, tooltip = "default: true")
+        StateFlowToggleRow(vm.autoBackupIncludeClientData, "Auto-Backup Client Data", icon = Icons.Regular.Save, tooltip = "default: true")
+        StateFlowToggleRow(
+            vm.autoBackupIncludeServerSettings,
+            "Auto-Backup Server Settings",
+            icon = Icons.Regular.Save,
+            tooltip = "default: true",
+        )
+    }
 }
 
 private fun isValidBackupTime(text: String): Boolean {

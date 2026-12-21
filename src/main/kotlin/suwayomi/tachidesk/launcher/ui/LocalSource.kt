@@ -9,13 +9,18 @@ package suwayomi.tachidesk.launcher.ui
  */
 
 import androidx.compose.runtime.Composable
+import io.github.composefluent.icons.Icons
+import io.github.composefluent.icons.regular.Folder
 import suwayomi.tachidesk.launcher.LauncherViewModel
 
 @Composable
 fun LocalSource(vm: LauncherViewModel) {
-    StateFlowDirectoryField(
-        flow = vm.localSourcePath,
-        label = "Local Source path",
-        tooltip = "default: \"\"",
-    )
+    SettingsCard {
+        StateFlowDirectoryField(
+            flow = vm.localSourcePath,
+            label = "Local Source path",
+            icon = Icons.Regular.Folder,
+            tooltip = "default: \"\"",
+        )
+    }
 }

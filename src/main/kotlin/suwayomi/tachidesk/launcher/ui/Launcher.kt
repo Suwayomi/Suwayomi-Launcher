@@ -30,6 +30,8 @@ import io.github.composefluent.component.TooltipBox
 import io.github.composefluent.icons.Icons
 import io.github.composefluent.icons.regular.Copy
 import io.github.composefluent.icons.regular.Delete
+import io.github.composefluent.icons.regular.Folder
+import io.github.composefluent.icons.regular.Wrench
 import suwayomi.tachidesk.launcher.LauncherViewModel
 import suwayomi.tachidesk.launcher.settings.LauncherSettings
 import java.awt.Toolkit
@@ -44,64 +46,68 @@ fun Launcher(vm: LauncherViewModel) {
     val value by vm.rootDir.collectAsState()
     var text by remember { mutableStateOf(value.orEmpty()) }
     LaunchedEffect(value) { text = value.orEmpty() }
-    DirectoryField(
-        label = "Root path",
-        value = text,
-        onValueChange = {
-            text = it
-            if (
-                it.isBlank() ||
-                runCatching { Path(it).createDirectories().isWritable() }.getOrElse { false }
-            ) {
-                vm.rootDir.value = it.ifEmpty { null }
-            }
-        },
-        tooltip = "default: \"\"",
-    )
-
-    val jvmValue by vm.jvmArgs.collectAsState()
-    var jvmText by remember { mutableStateOf(jvmValue) }
-    LaunchedEffect(jvmValue) { jvmText = jvmValue }
-    SettingRow(
-        label = "JVM arguments",
-        tooltip = "default: \"${LauncherSettings.DEFAULT_JVM_ARGS}\" ; Extra JVM arguments passed to the server process",
-    ) {
-        TextField(
-            value = jvmText,
+    SettingsCard {
+        DirectoryField(
+            label = "Root path",
+            icon = Icons.Regular.Folder,
+            value = text,
             onValueChange = {
-                jvmText = it
-                vm.jvmArgs.value = it
+                text = it
+                if (
+                    it.isBlank() ||
+                    runCatching { Path(it).createDirectories().isWritable() }.getOrElse { false }
+                ) {
+                    vm.rootDir.value = it.ifEmpty { null }
+                }
             },
-            modifier = Modifier.weight(1f),
-            singleLine = true,
-            maxLines = 1,
-            isClearable = false,
-            placeholder = { Text(LauncherSettings.DEFAULT_JVM_ARGS, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            tooltip = "default: \"\"",
         )
-        Spacer(Modifier.width(8.dp))
-        TooltipBox(tooltip = { Text("Copy the default flags") }) {
-            Button(
-                onClick = {
-                    Toolkit.getDefaultToolkit().systemClipboard.setContents(
-                        StringSelection(LauncherSettings.DEFAULT_JVM_ARGS),
-                        null,
-                    )
+
+        val jvmValue by vm.jvmArgs.collectAsState()
+        var jvmText by remember { mutableStateOf(jvmValue) }
+        LaunchedEffect(jvmValue) { jvmText = jvmValue }
+        SettingRow(
+            label = "JVM arguments",
+            icon = Icons.Regular.Wrench,
+            tooltip = "default: \"${LauncherSettings.DEFAULT_JVM_ARGS}\" ; Extra JVM arguments passed to the server process",
+        ) {
+            TextField(
+                value = jvmText,
+                onValueChange = {
+                    jvmText = it
+                    vm.jvmArgs.value = it
                 },
-                iconOnly = true,
-            ) {
-                Icon(Icons.Regular.Copy, contentDescription = "Copy default flags")
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                maxLines = 1,
+                isClearable = false,
+                placeholder = { Text(LauncherSettings.DEFAULT_JVM_ARGS, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            )
+            Spacer(Modifier.width(8.dp))
+            TooltipBox(tooltip = { Text("Copy the default flags") }) {
+                Button(
+                    onClick = {
+                        Toolkit.getDefaultToolkit().systemClipboard.setContents(
+                            StringSelection(LauncherSettings.DEFAULT_JVM_ARGS),
+                            null,
+                        )
+                    },
+                    iconOnly = true,
+                ) {
+                    Icon(Icons.Regular.Copy, contentDescription = "Copy default flags")
+                }
             }
-        }
-        Spacer(Modifier.width(8.dp))
-        TooltipBox(tooltip = { Text("Clear the field to fall back to the recommended flags") }) {
-            Button(
-                onClick = {
-                    jvmText = ""
-                    vm.jvmArgs.value = ""
-                },
-                iconOnly = true,
-            ) {
-                Icon(Icons.Regular.Delete, contentDescription = "Clear JVM arguments")
+            Spacer(Modifier.width(8.dp))
+            TooltipBox(tooltip = { Text("Clear the field to fall back to the recommended flags") }) {
+                Button(
+                    onClick = {
+                        jvmText = ""
+                        vm.jvmArgs.value = ""
+                    },
+                    iconOnly = true,
+                ) {
+                    Icon(Icons.Regular.Delete, contentDescription = "Clear JVM arguments")
+                }
             }
         }
     }

@@ -9,13 +9,19 @@ package suwayomi.tachidesk.launcher.ui
  */
 
 import androidx.compose.runtime.Composable
+import io.github.composefluent.icons.Icons
+import io.github.composefluent.icons.regular.Open
 import suwayomi.tachidesk.launcher.LauncherViewModel
 
 @Composable
 fun Webview(vm: LauncherViewModel) {
-    StateFlowToggleRow(
-        flow = vm.kcefEnabled,
-        label = "KCEF Enabled",
-        tooltip = "default: true ; Enable the WebView via CEF (Chromium)",
-    )
+    SettingsCard {
+        StateFlowToggleRow(
+            flow = vm.kcefEnabled,
+            label = "KCEF Enabled",
+            description = "Enable the WebView via CEF (Chromium)",
+            icon = Icons.Regular.Open,
+            tooltip = "default: true ; Enable the WebView via CEF (Chromium)",
+        )
+    }
 }

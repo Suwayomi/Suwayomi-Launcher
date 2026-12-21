@@ -9,18 +9,26 @@ package suwayomi.tachidesk.launcher.ui
  */
 
 import androidx.compose.runtime.Composable
+import io.github.composefluent.icons.Icons
+import io.github.composefluent.icons.regular.Folder
+import io.github.composefluent.icons.regular.Image
 import suwayomi.tachidesk.launcher.LauncherViewModel
 
 @Composable
 fun Downloader(vm: LauncherViewModel) {
-    StateFlowToggleRow(
-        flow = vm.downloadAsCbz,
-        label = "Download as CBZ",
-        tooltip = "default: false ; Download chapters as CBZ files.",
-    )
-    StateFlowDirectoryField(
-        flow = vm.downloadsPath,
-        label = "Downloads path",
-        tooltip = "default: \"\"",
-    )
+    SettingsCard {
+        StateFlowToggleRow(
+            flow = vm.downloadAsCbz,
+            label = "Download as CBZ",
+            description = "Download chapters as CBZ files.",
+            icon = Icons.Regular.Image,
+            tooltip = "default: false ; Download chapters as CBZ files.",
+        )
+        StateFlowDirectoryField(
+            flow = vm.downloadsPath,
+            label = "Downloads path",
+            icon = Icons.Regular.Folder,
+            tooltip = "default: \"\"",
+        )
+    }
 }
