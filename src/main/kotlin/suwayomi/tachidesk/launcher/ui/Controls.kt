@@ -317,12 +317,13 @@ fun <E : Enum<E>> EnumDropdown(
         tooltip = tooltip,
         modifier = modifier,
     ) {
+        Spacer(Modifier.weight(1f))
         ComboBox(
             items = entries.map { it.name },
             selected = selected,
             onSelectionChange = { index, _ -> onValueChange(entries[index]) },
             disabled = !enabled,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.width(160.dp),
         )
     }
 }
