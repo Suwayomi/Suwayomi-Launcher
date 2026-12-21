@@ -38,6 +38,7 @@ import kotlin.io.path.div
 import kotlin.io.path.exists
 import kotlin.io.path.notExists
 import kotlin.system.exitProcess
+import kotlin.time.Duration.Companion.milliseconds
 
 class LauncherViewModel {
     private val scope = MainScope()
@@ -236,7 +237,7 @@ class LauncherViewModel {
             }
 
             logger.debug { "Properties:\n" + properties.joinToString(separator = "\n") }
-            delay(100)
+            delay(100.milliseconds)
             val jvmArgList = parseJvmArgs(jvmArgs.value.ifBlank { LauncherSettings.DEFAULT_JVM_ARGS })
             logger.debug { "JVM arguments: ${jvmArgList.joinToString(" ")}" }
             ProcessBuilder(

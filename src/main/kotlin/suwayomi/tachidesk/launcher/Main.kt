@@ -87,6 +87,7 @@ import suwayomi.tachidesk.launcher.ui.Webview
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import kotlin.system.exitProcess
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalFluentApi::class)
 fun main(args: Array<String>) {
@@ -95,7 +96,7 @@ fun main(args: Array<String>) {
     // Headless launch path (unchanged): start the server and block forever.
     if (args.contains("--launch")) {
         vm.launch(forceElectron = args.contains("--electron"))
-        runBlocking { delay(Long.MAX_VALUE) }
+        runBlocking { delay(Long.MAX_VALUE.milliseconds) }
         return
     }
 
@@ -173,7 +174,7 @@ private fun LauncherContent(
             modifier = Modifier.fillMaxSize(),
             menuItems = {
                 items(tabs.size) { index ->
-                    val (label, icon) = tabs[index]
+                    val [label, icon] = tabs[index]
                     MenuItem(
                         selected = index == selectedTab,
                         onClick = { selectedTab = index },

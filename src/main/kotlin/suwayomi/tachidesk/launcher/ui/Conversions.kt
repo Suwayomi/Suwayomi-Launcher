@@ -318,7 +318,7 @@ private fun HeadersEditor(
             }
         }
         Spacer(Modifier.height(8.dp))
-        headers.forEach { (headerName, headerValue) ->
+        headers.forEach { [headerName, headerValue] ->
             Row(
                 modifier =
                     Modifier
