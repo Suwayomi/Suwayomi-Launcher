@@ -24,7 +24,7 @@ jobs:
       uses: gradle/actions/setup-gradle@v5
 
     - name: Build with Gradle
-      run: ./gradlew lintKotlin shadowJar
+      run: ./gradlew lintKotlin shadowJar platformJars
 
     - name: Get Commit Count
       if: ${{ github.event_name == 'push' }}
