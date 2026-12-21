@@ -8,6 +8,9 @@ package suwayomi.tachidesk.launcher.ui
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,12 +18,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import io.github.composefluent.ExperimentalFluentApi
+import io.github.composefluent.component.Button
+import io.github.composefluent.component.Icon
+import io.github.composefluent.component.Text
+import io.github.composefluent.component.TextField
+import io.github.composefluent.component.TooltipBox
+import io.github.composefluent.icons.Icons
+import io.github.composefluent.icons.regular.Copy
+import io.github.composefluent.icons.regular.Delete
 import suwayomi.tachidesk.launcher.LauncherViewModel
 import suwayomi.tachidesk.launcher.settings.LauncherSettings
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.isWritable
 
+@OptIn(ExperimentalFluentApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun RootDir(vm: LauncherViewModel) {
     val value by vm.rootDir.collectAsState()
@@ -40,10 +57,49 @@ fun RootDir(vm: LauncherViewModel) {
         },
         tooltip = "default: \"\"",
     )
-    StateFlowTextFieldRow(
-        flow = vm.jvmArgs,
+
+    val jvmValue by vm.jvmArgs.collectAsState()
+    var jvmText by remember { mutableStateOf(jvmValue) }
+    LaunchedEffect(jvmValue) { jvmText = jvmValue }
+    SettingRow(
         label = "JVM arguments",
         tooltip = "default: \"${LauncherSettings.DEFAULT_JVM_ARGS}\" ; Extra JVM arguments passed to the server process",
-        validate = { true },
-    )
+    ) {
+        TextField(
+            value = jvmText,
+            onValueChange = {
+                jvmText = it
+                vm.jvmArgs.value = it
+            },
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            isClearable = false,
+        )
+        Spacer(Modifier.width(8.dp))
+        TooltipBox(tooltip = { Text("Copy the recommended flags") }) {
+            Button(
+                onClick = {
+                    Toolkit.getDefaultToolkit().systemClipboard.setContents(
+                        StringSelection(LauncherSettings.DEFAULT_JVM_ARGS),
+                        null,
+                    )
+                },
+                iconOnly = true,
+            ) {
+                Icon(Icons.Regular.Copy, contentDescription = "Copy recommended flags")
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        TooltipBox(tooltip = { Text("Clear the field to fall back to the recommended flags") }) {
+            Button(
+                onClick = {
+                    jvmText = ""
+                    vm.jvmArgs.value = ""
+                },
+                iconOnly = true,
+            ) {
+                Icon(Icons.Regular.Delete, contentDescription = "Clear JVM arguments")
+            }
+        }
+    }
 }
