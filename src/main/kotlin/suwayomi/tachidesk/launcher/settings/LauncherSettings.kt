@@ -69,10 +69,16 @@ class LauncherSettings {
         LauncherPreference(
             "jvmArgs",
             "jvmArgs",
-            "",
+            DEFAULT_JVM_ARGS,
             settings,
             StringAdapter,
         )
 
     fun getProperties() = listOf(rootDir()).mapNotNull { it.getProperty() }
+
+    companion object {
+        const val DEFAULT_JVM_ARGS =
+            "-Xmx4g -XX:+UseCompactObjectHeaders -XX:MaxMetaspaceSize=384m " +
+                "-XX:ReservedCodeCacheSize=64m -XX:G1PeriodicGCInterval=300000 -XX:+ExitOnOutOfMemoryError"
+    }
 }

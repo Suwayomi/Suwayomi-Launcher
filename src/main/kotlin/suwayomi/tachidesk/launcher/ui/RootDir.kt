@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import suwayomi.tachidesk.launcher.LauncherViewModel
+import suwayomi.tachidesk.launcher.settings.LauncherSettings
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.isWritable
@@ -42,7 +43,7 @@ fun RootDir(vm: LauncherViewModel) {
     StateFlowTextFieldRow(
         flow = vm.jvmArgs,
         label = "JVM arguments",
-        tooltip = "default: \"\" ; Extra JVM arguments passed to the server process, e.g. -Xmx4G -XX:+UseG1GC",
+        tooltip = "default: \"${LauncherSettings.DEFAULT_JVM_ARGS}\" ; Extra JVM arguments passed to the server process",
         validate = { true },
     )
 }

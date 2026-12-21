@@ -237,7 +237,7 @@ class LauncherViewModel {
 
             logger.debug { "Properties:\n" + properties.joinToString(separator = "\n") }
             delay(100)
-            val jvmArgList = parseJvmArgs(jvmArgs.value)
+            val jvmArgList = parseJvmArgs(jvmArgs.value.ifBlank { LauncherSettings.DEFAULT_JVM_ARGS })
             logger.debug { "JVM arguments: ${jvmArgList.joinToString(" ")}" }
             ProcessBuilder(
                 java,
