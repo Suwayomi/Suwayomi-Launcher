@@ -8,183 +8,260 @@ package suwayomi.tachidesk.launcher
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import com.github.weisj.darklaf.LafManager
-import com.github.weisj.darklaf.theme.Theme
-import com.github.weisj.darklaf.theme.event.ThemeChangeEvent
-import com.github.weisj.darklaf.theme.event.ThemeChangeListener
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.MainScope
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.rememberWindowState
+import dev.nucleusframework.application.nucleusApplication
+import dev.nucleusframework.window.fluent.FluentDecoratedWindow
+import dev.nucleusframework.window.fluent.FluentTitleBar
+import io.github.composefluent.ExperimentalFluentApi
+import io.github.composefluent.FluentTheme
+import io.github.composefluent.FluentThemeConfiguration
+import io.github.composefluent.component.AccentButton
+import io.github.composefluent.component.Button
+import io.github.composefluent.component.ContentDialog
+import io.github.composefluent.component.ContentDialogButton
+import io.github.composefluent.component.ContentDialogHostState
+import io.github.composefluent.component.Icon
+import io.github.composefluent.component.MenuItem
+import io.github.composefluent.component.NavigationView
+import io.github.composefluent.component.Text
+import io.github.composefluent.darkColors
+import io.github.composefluent.icons.Icons
+import io.github.composefluent.icons.regular.ArrowDownload
+import io.github.composefluent.icons.regular.ArrowSync
+import io.github.composefluent.icons.regular.Cloud
+import io.github.composefluent.icons.regular.Document
+import io.github.composefluent.icons.regular.Eye
+import io.github.composefluent.icons.regular.Flash
+import io.github.composefluent.icons.regular.Folder
+import io.github.composefluent.icons.regular.Home
+import io.github.composefluent.icons.regular.Key
+import io.github.composefluent.icons.regular.Link
+import io.github.composefluent.icons.regular.Navigation
+import io.github.composefluent.icons.regular.Open
+import io.github.composefluent.icons.regular.ReOrder
+import io.github.composefluent.icons.regular.Save
+import io.github.composefluent.icons.regular.Send
+import io.github.composefluent.icons.regular.Wrench
+import io.github.composefluent.lightColors
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.swing.Swing
-import kotlinx.coroutines.withContext
-import net.miginfocom.layout.CC
-import net.miginfocom.layout.LC
-import net.miginfocom.swing.MigLayout
-import suwayomi.tachidesk.launcher.ui.Auth
-import suwayomi.tachidesk.launcher.ui.Backup
-import suwayomi.tachidesk.launcher.ui.Cloudflare
-import suwayomi.tachidesk.launcher.ui.Conversions
-import suwayomi.tachidesk.launcher.ui.Database
-import suwayomi.tachidesk.launcher.ui.Downloader
-import suwayomi.tachidesk.launcher.ui.Extension
-import suwayomi.tachidesk.launcher.ui.LocalSource
-import suwayomi.tachidesk.launcher.ui.Misc
-import suwayomi.tachidesk.launcher.ui.Requests
-import suwayomi.tachidesk.launcher.ui.RootDir
-import suwayomi.tachidesk.launcher.ui.ServerIpAndPortBindings
-import suwayomi.tachidesk.launcher.ui.Socks5
-import suwayomi.tachidesk.launcher.ui.Updater
-import suwayomi.tachidesk.launcher.ui.WebUI
-import suwayomi.tachidesk.launcher.ui.Webview
-import java.awt.Dimension
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
-import java.io.ByteArrayOutputStream
-import java.io.ObjectInputStream
-import java.io.ObjectOutputStream
-import java.util.Base64
-import javax.swing.JFrame
-import javax.swing.JOptionPane
 import kotlin.system.exitProcess
 
-suspend fun main(args: Array<String>) {
-    Thread.setDefaultUncaughtExceptionHandler { _, e ->
-        e.printStackTrace()
-        val option =
-            JOptionPane.showOptionDialog(
-                null,
-                e.message ?: "Unknown error",
-                "Uncaught exception",
-                JOptionPane.YES_NO_CANCEL_OPTION,
-                JOptionPane.ERROR_MESSAGE,
-                null,
-                arrayOf(
-                    "Copy",
-                    "Reset",
-                    "Close",
-                ),
-                1,
-            )
-        when (option) {
-            0 -> {
-                val error = StringSelection(e.message + ":\n" + e.stackTraceToString())
-                Toolkit.getDefaultToolkit().systemClipboard.setContents(error, error)
-            }
-
-            1 -> {
-                LauncherViewModel.reset()
-            }
-        }
-        exitProcess(100)
-    }
-    val scope = MainScope()
+@OptIn(ExperimentalFluentApi::class)
+fun main(args: Array<String>) {
     val vm = LauncherViewModel()
 
+    // Headless launch path (unchanged): start the server and block forever.
     if (args.contains("--launch")) {
         vm.launch(forceElectron = args.contains("--electron"))
-        delay(Long.MAX_VALUE)
+        runBlocking { delay(Long.MAX_VALUE) }
         return
     }
 
-    withContext(Dispatchers.Swing.immediate) {
-        setupTheme(vm)
+    // Uncaught-exception state, observed by the UI to show a dialog (replaces
+    // the old blocking JOptionPane that used to live here).
+    val uncaughtException = MutableStateFlow<Throwable?>(null)
+    Thread.setDefaultUncaughtExceptionHandler { _, e ->
+        e.printStackTrace()
+        uncaughtException.value = e
+    }
 
-        jframe("Suwayomi-Server Launcher") {
-            size = Dimension(410, 660)
-            setLocationRelativeTo(null)
-            defaultCloseOperation = JFrame.EXIT_ON_CLOSE
-            contentPane =
-                jpanel(MigLayout(LC().fill())) {
-                /*jpanel(
-                    FlowLayout().apply {
-                        alignment = FlowLayout.TRAILING
-                    }
-                ) {
-                    jbutton("Theme") {
-                        actions()
-                            .onEach {
-                                ThemeSettings.showSettingsDialog(this)
-                            }
-                            .flowOn(Dispatchers.Default)
-                            .launchIn(scope)
-                    }.bind()
-                }.bind("north")*/
-
-                    jTabbedPane {
-                        addTab("Extension", Extension(vm, scope))
-                        addTab("Server Bindings", ServerIpAndPortBindings(vm, scope))
-                        addTab("SOCKS Proxy", Socks5(vm, scope))
-                        addTab("Authentication", Auth(vm, scope))
-                        addTab("WebUI", WebUI(vm, scope))
-                        addTab("Updater", Updater(vm, scope))
-                        addTab("Downloader", Downloader(vm, scope))
-                        addTab("Conversions", Conversions(vm, scope))
-                        addTab("Misc", Misc(vm, scope))
-                        addTab("Backup", Backup(vm, scope))
-                        addTab("Local Source", LocalSource(vm, scope))
-                        addTab("Requests", Requests(vm, scope))
-                        addTab("Cloudflare", Cloudflare(vm, scope))
-                        addTab("Database", Database(vm, scope))
-                        addTab("Webview", Webview(vm, scope))
-                        addTab("Root Directory", RootDir(vm, scope))
-                    }.bind(CC().grow())
-                    jpanel {
-                        jbutton("Launch") {
-                            actions()
-                                .onEach {
-                                    vm.launch()
-                                }.flowOn(Dispatchers.Default)
-                                .launchIn(scope)
-                        }.bind()
-                        jbutton("Electron") {
-                            actions()
-                                .onEach {
-                                    vm.launch(forceElectron = true)
-                                }.flowOn(Dispatchers.Default)
-                                .launchIn(scope)
-                        }.bind()
-                    }.bind("south")
+    nucleusApplication {
+        // FluentThemeConfiguration only provides the theme locals; the full
+        // FluentTheme (with its layout nodes) is re-provided inside the window
+        // by FluentDecoratedWindow, which also picks up these colors for the
+        // native chrome.
+        FluentThemeConfiguration(
+            colors = if (isSystemInDarkTheme()) darkColors() else lightColors(),
+            contentDialogHostState = remember { ContentDialogHostState() },
+        ) {
+            FluentDecoratedWindow(
+                onCloseRequest = { exitProcess(0) },
+                state = rememberWindowState(width = 900.dp, height = 640.dp),
+                title = "Suwayomi-Server Launcher",
+            ) {
+                FluentTitleBar {
+                    Text("Suwayomi-Server Launcher")
                 }
+                LauncherContent(vm, uncaughtException)
+            }
         }
     }
 }
 
-fun setupTheme(vm: LauncherViewModel) {
-    try {
-        vm.theme.value?.let {
-            try {
-                val theme =
-                    Base64.getDecoder().decode(it).inputStream().use {
-                        ObjectInputStream(it).use {
-                            it.readObject() as Theme
-                        }
-                    }
-                LafManager.setTheme(theme)
-            } catch (e: Exception) {
-                LafManager.setTheme(LafManager.getPreferredThemeStyle())
-            }
-        } ?: LafManager.setTheme(LafManager.getPreferredThemeStyle())
-        LafManager.install()
-        LafManager.addThemeChangeListener(
-            object : ThemeChangeListener {
-                override fun themeChanged(e: ThemeChangeEvent) {}
+/**
+ * The launcher body: a [TabRow] of settings tabs, the selected tab's content,
+ * and the Launch/Electron action buttons. Also hosts the port-in-use and
+ * uncaught-exception dialogs.
+ *
+ * Phase 1: tab bodies are placeholders; Phase 2 migrates each Swing panel into
+ * a composable and wires it in here.
+ */
+@Composable
+private fun LauncherContent(
+    vm: LauncherViewModel,
+    uncaughtException: StateFlow<Throwable?>,
+) {
+    val portInUse by vm.portInUse.collectAsState()
+    val exception by uncaughtException.collectAsState()
+    var selectedTab by remember { mutableIntStateOf(0) }
 
-                override fun themeInstalled(e: ThemeChangeEvent) {
-                    ByteArrayOutputStream().use { it ->
-                        ObjectOutputStream(it).use {
-                            it.writeObject(e.newTheme)
-                        }
-                        vm.theme.value = Base64.getEncoder().encodeToString(it.toByteArray())
-                    }
+    val tabs =
+        remember {
+            listOf(
+                "Extension" to Icons.Regular.Flash,
+                "Server Bindings" to Icons.Regular.Link,
+                "SOCKS Proxy" to Icons.Regular.Navigation,
+                "Authentication" to Icons.Regular.Key,
+                "WebUI" to Icons.Regular.Eye,
+                "Updater" to Icons.Regular.ArrowSync,
+                "Downloader" to Icons.Regular.ArrowDownload,
+                "Conversions" to Icons.Regular.ReOrder,
+                "Misc" to Icons.Regular.Wrench,
+                "Backup" to Icons.Regular.Save,
+                "Local Source" to Icons.Regular.Folder,
+                "Requests" to Icons.Regular.Send,
+                "Cloudflare" to Icons.Regular.Cloud,
+                "Database" to Icons.Regular.Document,
+                "Webview" to Icons.Regular.Open,
+                "Root Directory" to Icons.Regular.Home,
+            )
+        }
+
+    // The Fluent title bar is an overlay; inset the content so the page header
+    // and nav header clear it.
+    Box(modifier = Modifier.fillMaxSize().padding(top = 40.dp)) {
+        NavigationView(
+            modifier = Modifier.fillMaxSize(),
+            menuItems = {
+                items(tabs.size) { index ->
+                    val (label, icon) = tabs[index]
+                    MenuItem(
+                        selected = index == selectedTab,
+                        onClick = { selectedTab = index },
+                        text = { Text(label) },
+                        icon = { Icon(imageVector = icon, contentDescription = null) },
+                    )
                 }
             },
-        )
-    } catch (e: Exception) {
-        e.printStackTrace()
-        val error = StringSelection(e.message + ":\n" + e.stackTraceToString())
-        Toolkit.getDefaultToolkit().systemClipboard.setContents(error, error)
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+            ) {
+                Text(
+                    text = tabs[selectedTab].first,
+                    style = FluentTheme.typography.title,
+                )
+                Text(
+                    text = "Not yet migrated (Phase 2)",
+                    style = FluentTheme.typography.caption,
+                    color = FluentTheme.colors.text.text.secondary,
+                )
+
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                ) {
+                    // Phase 2: replace with the selected tab's migrated composable.
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    AccentButton(
+                        onClick = { vm.launch() },
+                    ) {
+                        Text("Launch")
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { vm.launch(forceElectron = true) },
+                    ) {
+                        Text("Electron")
+                    }
+                }
+            }
+        }
     }
+
+    // Port-in-use dialog (replaces the old JOptionPane in LauncherViewModel.launch()).
+    ContentDialog(
+        title = "Server found",
+        visible = portInUse,
+        content = {
+            Text(
+                "The server is already running in the background. " +
+                    "If you try to start it again, any changes you made won't be saved. " +
+                    "Please close the current server before you click Continue. " +
+                    "Or, you can continue without saving your changes.",
+            )
+        },
+        primaryButtonText = "Continue",
+        secondaryButtonText = "Cancel",
+        onButtonClick = {
+            when (it) {
+                ContentDialogButton.Primary -> vm.confirmLaunch()
+                else -> vm.portInUse.value = false
+            }
+        },
+    )
+
+    // Uncaught-exception dialog (replaces the old JOptionPane in main()).
+    exception?.let { e ->
+        ContentDialog(
+            title = "Uncaught exception",
+            visible = true,
+            content = { Text(e.message ?: "Unknown error") },
+            primaryButtonText = "Copy",
+            secondaryButtonText = "Reset",
+            closeButtonText = "Close",
+            onButtonClick = {
+                when (it) {
+                    ContentDialogButton.Primary -> copyToClipboard(e)
+                    ContentDialogButton.Secondary -> LauncherViewModel.reset()
+                    ContentDialogButton.Close -> Unit
+                }
+                exitProcess(100)
+            },
+        )
+    }
+}
+
+private fun copyToClipboard(e: Throwable) {
+    val error = StringSelection(e.message + ":\n" + e.stackTraceToString())
+    Toolkit.getDefaultToolkit().systemClipboard.setContents(error, error)
 }

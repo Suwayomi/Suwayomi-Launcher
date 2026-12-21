@@ -32,7 +32,6 @@ import suwayomi.tachidesk.launcher.settings.LauncherSettings.DatabaseType
 import suwayomi.tachidesk.launcher.util.checkIfPortInUse
 import java.nio.file.Path
 import java.nio.file.Paths
-import javax.swing.JOptionPane
 import kotlin.io.path.Path
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.div
@@ -148,37 +147,30 @@ class LauncherViewModel {
 
     val theme = settings.theme().asStateFlow(scope)
 
+    // Port-in-use state, observed by the UI to show a dialog (replaces the old
+    // blocking JOptionPane that used to live inside launch()).
+    val portInUse = MutableStateFlow(false)
+    private var pendingForceElectron = false
+
     fun launch(forceElectron: Boolean = false) {
-        scope.launch(Dispatchers.Main.immediate) launchMain@{
+        scope.launch(Dispatchers.Main.immediate) {
             if (checkIfPortInUse(ip.value, port.value)) {
-                val option =
-                    JOptionPane.showOptionDialog(
-                        null,
-                        "The server is already running in the background. " +
-                            "If you try to start it again, any changes you made won't be saved. " +
-                            "Please close the current server before you click Continue. " +
-                            "Or, you can continue without saving your changes.",
-                        "Server found",
-                        JOptionPane.YES_NO_CANCEL_OPTION,
-                        JOptionPane.ERROR_MESSAGE,
-                        null,
-                        arrayOf(
-                            "Cancel",
-                            "Continue",
-                        ),
-                        1,
-                    )
-                when (option) {
-                    0 -> {
-                        return@launchMain
-                    }
-
-                    1 -> {
-                        Unit
-                    }
-                }
+                pendingForceElectron = forceElectron
+                portInUse.value = true
+                return@launch
             }
+            doLaunch(forceElectron)
+        }
+    }
 
+    /** Continue launching after the user dismisses the port-in-use dialog. */
+    fun confirmLaunch() {
+        portInUse.value = false
+        doLaunch(pendingForceElectron)
+    }
+
+    private fun doLaunch(forceElectron: Boolean) {
+        scope.launch(Dispatchers.Main.immediate) {
             val os = System.getProperty("os.name").lowercase()
             val javaPath =
                 if (os.startsWith("mac os x")) {
@@ -277,6 +269,7 @@ class LauncherViewModel {
                     this::class.java.protectionDomain.codeSource.location
                         .toURI(),
                 ).parent
+            Path(".")
         }
         private val tachideskServer by lazy {
             homeDir / "bin" / "Suwayomi-Server.jar"

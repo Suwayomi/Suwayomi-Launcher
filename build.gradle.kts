@@ -7,9 +7,11 @@ import org.jmailen.gradle.kotlinter.tasks.FormatTask
 @Suppress("DSL_SCOPE_VIOLATION")
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlinter)
-    application
     alias(libs.plugins.shadowjar)
+    alias(libs.plugins.compose)
+    //alias(libs.plugins.compose.hotReload)
 }
 
 buildscript {
@@ -29,11 +31,20 @@ version = "1.0.0"
 
 repositories {
     mavenCentral()
+    google()
+    maven("https://jitpack.io") {
+        // JitPack's KMP root redirect (component.url → the unpublished repo
+        // root module) 404s; the POMs list the leaf artifacts directly and
+        // resolve cleanly on their own.
+        metadataSources {
+            mavenPom()
+        }
+    }
 }
 
 java {
-    targetCompatibility = JavaVersion.VERSION_1_8
-    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = JavaVersion.VERSION_17
 }
 
 dependencies {
@@ -50,6 +61,10 @@ dependencies {
     // UI
     implementation(libs.darklaf)
     implementation(libs.miglayout)
+    implementation(compose.desktop.currentOs)
+    implementation(libs.fluent)
+    implementation(libs.fluent.icons.core)
+    implementation(libs.fluent.decorated.window)
 
     // Config
     implementation(libs.config)
@@ -61,8 +76,11 @@ dependencies {
 }
 
 val MainClass = "suwayomi.tachidesk.launcher.MainKt"
-application {
-    mainClass.set(MainClass)
+
+compose.desktop {
+    application {
+        mainClass = MainClass
+    }
 }
 
 tasks {
@@ -73,8 +91,7 @@ tasks {
     withType<KotlinJvmCompile> {
         dependsOn("formatKotlin")
         compilerOptions {
-            jvmTarget = JvmTarget.JVM_1_8
-            freeCompilerArgs.add("-Xcontext-parameters")
+            jvmTarget = JvmTarget.JVM_17
         }
     }
 

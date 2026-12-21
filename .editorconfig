@@ -10,6 +10,7 @@ ktlint_standard_discouraged-comment-location=disabled
 ktlint_standard_if-else-wrapping=disabled
 ktlint_standard_no-consecutive-comments=disabled
 ktlint_standard_no-unused-imports=enabled
+ktlint_function_naming_ignore_when_annotated_with = Composable
 
 [**/generated/**]
 ktlint=disabled
