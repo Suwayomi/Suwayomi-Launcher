@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.composefluent.ExperimentalFluentApi
 import io.github.composefluent.component.Button
@@ -39,7 +40,7 @@ import kotlin.io.path.isWritable
 
 @OptIn(ExperimentalFluentApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun RootDir(vm: LauncherViewModel) {
+fun Launcher(vm: LauncherViewModel) {
     val value by vm.rootDir.collectAsState()
     var text by remember { mutableStateOf(value.orEmpty()) }
     LaunchedEffect(value) { text = value.orEmpty() }
@@ -73,8 +74,9 @@ fun RootDir(vm: LauncherViewModel) {
             },
             modifier = Modifier.weight(1f),
             singleLine = true,
+            maxLines = 1,
             isClearable = false,
-            placeholder = { Text(LauncherSettings.DEFAULT_JVM_ARGS) },
+            placeholder = { Text(LauncherSettings.DEFAULT_JVM_ARGS, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         )
         Spacer(Modifier.width(8.dp))
         TooltipBox(tooltip = { Text("Copy the default flags") }) {

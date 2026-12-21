@@ -75,10 +75,10 @@ import suwayomi.tachidesk.launcher.ui.Conversions
 import suwayomi.tachidesk.launcher.ui.Database
 import suwayomi.tachidesk.launcher.ui.Downloader
 import suwayomi.tachidesk.launcher.ui.Extension
+import suwayomi.tachidesk.launcher.ui.Launcher
 import suwayomi.tachidesk.launcher.ui.LocalSource
 import suwayomi.tachidesk.launcher.ui.Misc
 import suwayomi.tachidesk.launcher.ui.Requests
-import suwayomi.tachidesk.launcher.ui.RootDir
 import suwayomi.tachidesk.launcher.ui.ServerIpAndPortBindings
 import suwayomi.tachidesk.launcher.ui.Socks5
 import suwayomi.tachidesk.launcher.ui.Updater
@@ -217,7 +217,7 @@ private fun LauncherContent(
                         12 -> Cloudflare(vm)
                         13 -> Database(vm)
                         14 -> Webview(vm)
-                        else -> RootDir(vm)
+                        else -> Launcher(vm)
                     }
                 }
 

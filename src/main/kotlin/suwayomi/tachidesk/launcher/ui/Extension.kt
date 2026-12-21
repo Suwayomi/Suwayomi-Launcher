@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.composefluent.FluentTheme
 import io.github.composefluent.component.Button
@@ -56,7 +57,7 @@ fun Extension(vm: LauncherViewModel) {
                 singleLine = true,
                 isClearable = false,
                 placeholder = {
-                    Text("https://github.com/MY_ACCOUNT/MY_EXTENSION_STORE")
+                    Text("https://github.com/MY_ACCOUNT/MY_EXTENSION_STORE", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
             )
             Spacer(Modifier.width(8.dp))

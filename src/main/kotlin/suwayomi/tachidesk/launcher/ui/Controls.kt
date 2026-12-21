@@ -132,6 +132,7 @@ fun TextFieldRow(
             modifier = Modifier.weight(1f),
             enabled = enabled,
             singleLine = true,
+            maxLines = 1,
             isClearable = false,
             visualTransformation =
                 if (password) {
@@ -172,6 +173,7 @@ fun NumberStepper(
             modifier = Modifier.weight(1f),
             enabled = enabled,
             singleLine = true,
+            maxLines = 1,
             isClearable = false,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
@@ -212,6 +214,7 @@ fun DoubleStepper(
             modifier = Modifier.weight(1f),
             enabled = enabled,
             singleLine = true,
+            maxLines = 1,
             isClearable = false,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
@@ -268,6 +271,7 @@ fun DirectoryField(
             modifier = Modifier.weight(1f),
             enabled = enabled,
             singleLine = true,
+            maxLines = 1,
             isClearable = false,
         )
         Spacer(Modifier.width(8.dp))
