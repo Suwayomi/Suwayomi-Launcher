@@ -279,7 +279,6 @@ class LauncherViewModel {
                     this::class.java.protectionDomain.codeSource.location
                         .toURI(),
                 ).parent
-            Path(".")
         }
         private val tachideskServer by lazy {
             homeDir / "bin" / "Suwayomi-Server.jar"
