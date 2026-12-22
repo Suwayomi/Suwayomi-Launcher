@@ -258,7 +258,7 @@ fun DoubleStepper(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    var text by remember(value) { mutableStateOf(value.toString()) }
+    var text by remember(value) { mutableStateOf(roundDouble(value).toString()) }
     SettingRow(
         label = label,
         description = description,
@@ -267,7 +267,7 @@ fun DoubleStepper(
         modifier = modifier,
     ) {
         StepperButton(
-            onClick = { onValueChange((value - step).coerceIn(min, max)) },
+            onClick = { onValueChange(roundDouble(value - step).coerceIn(min, max)) },
             enabled = enabled && value > min,
             icon = Icons.Regular.Subtract,
         )
@@ -284,12 +284,15 @@ fun DoubleStepper(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
         StepperButton(
-            onClick = { onValueChange((value + step).coerceIn(min, max)) },
+            onClick = { onValueChange(roundDouble(value + step).coerceIn(min, max)) },
             enabled = enabled && value < max,
             icon = Icons.Regular.Add,
         )
     }
 }
+
+/** Removes binary floating-point noise like 0.9400000000000001 from stepper arithmetic. */
+private fun roundDouble(value: Double): Double = Math.round(value * 1_000_000.0) / 1_000_000.0
 
 /** A labelled enum dropdown showing the enum constant names. */
 @Composable
