@@ -174,7 +174,7 @@ private fun ConversionEditor(
                         key to
                             existing.copy(
                                 compressionLevel =
-                                    value.takeIf { it > 0.01 }?.toString()?.toDouble(),
+                                    value.takeIf { it > 0.0 }?.toString()?.toDouble(),
                             )
                     )
             }
