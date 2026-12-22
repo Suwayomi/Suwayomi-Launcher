@@ -192,7 +192,7 @@ fun Backup(
             }.flowOn(Dispatchers.Default)
             .launchIn(scope)
     }.bind(CC().wrap())
-    jCheckBox("Auto-Backup Manga", selected = vm.autoBackupIncludeClientData.value) {
+    jCheckBox("Auto-Backup Client Data", selected = vm.autoBackupIncludeClientData.value) {
         toolTipText = "default: true"
         actions()
             .onEach {
@@ -200,7 +200,7 @@ fun Backup(
             }.flowOn(Dispatchers.Default)
             .launchIn(scope)
     }.bind(CC().wrap())
-    jCheckBox("Auto-Backup Manga", selected = vm.autoBackupIncludeServerSettings.value) {
+    jCheckBox("Auto-Backup Server Settings", selected = vm.autoBackupIncludeServerSettings.value) {
         toolTipText = "default: true"
         actions()
             .onEach {

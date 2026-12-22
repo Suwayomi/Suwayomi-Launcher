@@ -135,7 +135,7 @@ fun WebUI(
                 when (chooser.showOpenDialog(this)) {
                     JFileChooser.APPROVE_OPTION -> {
                         val path = chooser.selectedFile.absolutePath
-                        vm.rootDir.value = path
+                        vm.electronPath.value = path
                         textField.text = path
                     }
                 }

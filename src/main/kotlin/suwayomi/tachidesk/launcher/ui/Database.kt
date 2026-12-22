@@ -40,7 +40,7 @@ fun Database(
     }.bind()
     jComboBox(DatabaseType.entries.toTypedArray()) {
         selectedItem = vm.databaseType.value
-        toolTipText = "default: BINARY"
+        toolTipText = "default: H2"
         actions()
             .onEach {
                 vm.databaseType.value = (selectedItem as DatabaseType)
