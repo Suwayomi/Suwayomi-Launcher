@@ -74,6 +74,16 @@ class LauncherSettings {
             StringAdapter,
         )
 
+    /** Last window bounds as "x,y,width,height" in dp, or null when never saved. */
+    fun windowBounds(): LauncherPreference<String?> =
+        LauncherPreference(
+            "windowBounds",
+            "windowBounds",
+            null,
+            settings,
+            StringOrNullAdapter,
+        )
+
     fun getProperties() = listOf(rootDir()).mapNotNull { it.getProperty() }
 
     companion object {

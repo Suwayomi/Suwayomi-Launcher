@@ -22,13 +22,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.window.fluent.FluentDecoratedWindow
@@ -69,6 +73,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
+import suwayomi.tachidesk.launcher.settings.LauncherSettings
 import suwayomi.tachidesk.launcher.ui.Auth
 import suwayomi.tachidesk.launcher.ui.Backup
 import suwayomi.tachidesk.launcher.ui.Cloudflare
@@ -109,6 +114,8 @@ fun main(args: Array<String>) {
         uncaughtException.value = e
     }
 
+    val settings = LauncherSettings()
+
     nucleusApplication {
         // FluentThemeConfiguration only provides the theme locals; the full
         // FluentTheme (with its layout nodes) is re-provided inside the window
@@ -118,11 +125,35 @@ fun main(args: Array<String>) {
             colors = if (isSystemInDarkTheme()) darkColors() else lightColors(),
             contentDialogHostState = remember { ContentDialogHostState() },
         ) {
+            val savedBounds = parseWindowBounds(settings.windowBounds().get())
+            val windowState =
+                rememberWindowState(
+                    position =
+                        savedBounds?.let { WindowPosition.Absolute(it.x.dp, it.y.dp) }
+                            ?: WindowPosition.PlatformDefault,
+                    size =
+                        savedBounds?.let { DpSize(it.width.dp, it.height.dp) }
+                            ?: DpSize(900.dp, 640.dp),
+                )
             FluentDecoratedWindow(
                 onCloseRequest = { exitProcess(0) },
-                state = rememberWindowState(width = 900.dp, height = 640.dp),
+                state = windowState,
                 title = "Suwayomi-Server Launcher",
             ) {
+                // tao keeps WindowState.position/size in sync with user moves
+                // and resizes, so persisting the flow saves the last bounds.
+                LaunchedEffect(windowState) {
+                    snapshotFlow { windowState.position to windowState.size }
+                        .collect { (position, size) ->
+                            val absolute = position as? WindowPosition.Absolute
+                            if (absolute != null && size != DpSize.Unspecified) {
+                                settings.windowBounds().set(
+                                    "${absolute.x.value.toInt()},${absolute.y.value.toInt()}," +
+                                        "${size.width.value.toInt()},${size.height.value.toInt()}",
+                                )
+                            }
+                        }
+                }
                 FluentTitleBar {
                     Text("Suwayomi-Server Launcher")
                 }
@@ -130,6 +161,19 @@ fun main(args: Array<String>) {
             }
         }
     }
+}
+
+private data class WindowBounds(
+    val x: Int,
+    val y: Int,
+    val width: Int,
+    val height: Int,
+)
+
+private fun parseWindowBounds(raw: String?): WindowBounds? {
+    val parts = raw?.split(",")?.map { it.trim().toIntOrNull() } ?: return null
+    if (parts.size != 4 || parts.any { it == null }) return null
+    return WindowBounds(parts[0]!!, parts[1]!!, parts[2]!!, parts[3]!!)
 }
 
 /**
