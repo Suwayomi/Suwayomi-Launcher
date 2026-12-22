@@ -20,6 +20,7 @@ class LauncherSettings {
     enum class WebUIFlavor {
         WebUI,
         VUI,
+        Tsumiru,
         Custom,
     }
 
