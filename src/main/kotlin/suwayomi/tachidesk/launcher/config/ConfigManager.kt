@@ -115,9 +115,9 @@ class ConfigManager(
 
         // Migrate KOReader sync strategy from single to forward/backward strategies
         try {
-            val oldStrategy = config.getString("server.koreaderSyncStrategy")
+            val oldStrategy = (config.getValue("server.koreaderSyncStrategy").unwrapped() as? String)?.uppercase()
             val (forward, backward) =
-                when (oldStrategy.uppercase()) {
+                when (oldStrategy) {
                     "PROMPT" -> "PROMPT" to "PROMPT"
                     "SILENT" -> "KEEP_REMOTE" to "KEEP_LOCAL"
                     "SEND" -> "KEEP_LOCAL" to "KEEP_LOCAL"
@@ -133,8 +133,8 @@ class ConfigManager(
                         .withValue("server.koreaderSyncStrategyBackward", backward.toConfig("internal").getValue("internal"))
                         .withoutPath("server.koreaderSyncStrategy")
             }
-        } catch (_: ConfigException.Missing) {
-            // Key doesn't exist, no migration needed
+        } catch (_: ConfigException) {
+            // Key doesn't exist or isn't a string, no migration needed
         }
 
         updatedConfig =
