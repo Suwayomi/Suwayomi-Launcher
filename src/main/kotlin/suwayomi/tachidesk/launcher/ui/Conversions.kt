@@ -141,6 +141,7 @@ private fun ConversionEditor(
     val isUrl = runCatching { URI(conversion.target).toURL() }.isSuccess
 
     var targetText by remember(conversion.target) { mutableStateOf(conversion.target) }
+    var targetValid by remember { mutableStateOf(true) }
     LaunchedEffect(conversion.target) { targetText = conversion.target }
     TextFieldRow(
         label = "Target",
@@ -153,6 +154,7 @@ private fun ConversionEditor(
                         (it.startsWith("image/") && it.substringAfter("image/").isNotBlank()) ||
                             runCatching { URI(it).toURL() }.isSuccess
                     )
+            targetValid = valid
             if (valid) {
                 vm.downloadConversions.update { current ->
                     val existing = current[key] ?: return@update current
@@ -160,6 +162,7 @@ private fun ConversionEditor(
                 }
             }
         },
+        isValid = targetValid,
         tooltip = "The target's URL or the format's MimeType",
     )
 

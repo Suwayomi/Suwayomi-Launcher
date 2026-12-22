@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -40,6 +41,8 @@ import io.github.composefluent.component.Icon
 import io.github.composefluent.component.Switcher
 import io.github.composefluent.component.Text
 import io.github.composefluent.component.TextField
+import io.github.composefluent.component.TextFieldColorScheme
+import io.github.composefluent.component.TextFieldDefaults
 import io.github.composefluent.component.TooltipBox
 import io.github.composefluent.icons.Icons
 import io.github.composefluent.icons.regular.Add
@@ -158,6 +161,31 @@ fun ToggleRow(
     }
 }
 
+/**
+ * Colors for a field whose current text fails validation: the Fluent critical
+ * red on the border and bottom line, so invalid input is visible at a glance.
+ */
+@Composable
+private fun invalidTextFieldColors(): TextFieldColorScheme {
+    val base = TextFieldDefaults.defaultTextFieldColors()
+    val critical = FluentTheme.colors.system.critical
+    return base.copy(
+        default = base.default.copy(borderBrush = SolidColor(critical), bottomLineFillColor = critical),
+        focused = base.focused.copy(borderBrush = SolidColor(critical), bottomLineFillColor = critical),
+        hovered = base.hovered.copy(borderBrush = SolidColor(critical), bottomLineFillColor = critical),
+        pressed = base.pressed.copy(borderBrush = SolidColor(critical), bottomLineFillColor = critical),
+    )
+}
+
+/** [TextFieldColorScheme] for a [TextField] that is valid, or shows the invalid indicator. */
+@Composable
+private fun textFieldColors(isValid: Boolean) =
+    if (isValid) {
+        TextFieldDefaults.defaultTextFieldColors()
+    } else {
+        invalidTextFieldColors()
+    }
+
 /** A labelled single-line [TextField]. */
 @Composable
 fun TextFieldRow(
@@ -169,6 +197,7 @@ fun TextFieldRow(
     tooltip: String? = null,
     enabled: Boolean = true,
     password: Boolean = false,
+    isValid: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     SettingRow(
@@ -185,6 +214,7 @@ fun TextFieldRow(
             enabled = enabled,
             singleLine = true,
             isClearable = false,
+            colors = textFieldColors(isValid),
             visualTransformation =
                 if (password) {
                     PasswordVisualTransformation()
@@ -233,6 +263,7 @@ fun NumberStepper(
             enabled = enabled,
             singleLine = true,
             isClearable = false,
+            colors = textFieldColors(text.toIntOrNull() != null),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         StepperButton(
@@ -281,6 +312,7 @@ fun DoubleStepper(
             enabled = enabled,
             singleLine = true,
             isClearable = false,
+            colors = textFieldColors(text.toDoubleOrNull() != null),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
         StepperButton(
@@ -434,6 +466,7 @@ fun StateFlowTextFieldRow(
         tooltip = tooltip,
         enabled = enabled,
         password = password,
+        isValid = validate(text),
         modifier = modifier,
     )
 }
