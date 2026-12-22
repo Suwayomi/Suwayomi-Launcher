@@ -32,13 +32,13 @@ import suwayomi.tachidesk.launcher.settings.LauncherSettings.DatabaseType
 import suwayomi.tachidesk.launcher.util.checkIfPortInUse
 import java.nio.file.Path
 import java.nio.file.Paths
-import javax.swing.JOptionPane
 import kotlin.io.path.Path
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.div
 import kotlin.io.path.exists
 import kotlin.io.path.notExists
 import kotlin.system.exitProcess
+import kotlin.time.Duration.Companion.milliseconds
 
 class LauncherViewModel {
     private val scope = MainScope()
@@ -54,6 +54,7 @@ class LauncherViewModel {
 
     private val settings = LauncherSettings()
     val rootDir = settings.rootDir().asStateFlow(scope)
+    val jvmArgs = settings.jvmArgs().asStateFlow(scope)
     private val config =
         rootDir
             .drop(1)
@@ -148,37 +149,30 @@ class LauncherViewModel {
 
     val theme = settings.theme().asStateFlow(scope)
 
+    // Port-in-use state, observed by the UI to show a dialog (replaces the old
+    // blocking JOptionPane that used to live inside launch()).
+    val portInUse = MutableStateFlow(false)
+    private var pendingForceElectron = false
+
     fun launch(forceElectron: Boolean = false) {
-        scope.launch(Dispatchers.Main.immediate) launchMain@{
+        scope.launch(Dispatchers.Main.immediate) {
             if (checkIfPortInUse(ip.value, port.value)) {
-                val option =
-                    JOptionPane.showOptionDialog(
-                        null,
-                        "The server is already running in the background. " +
-                            "If you try to start it again, any changes you made won't be saved. " +
-                            "Please close the current server before you click Continue. " +
-                            "Or, you can continue without saving your changes.",
-                        "Server found",
-                        JOptionPane.YES_NO_CANCEL_OPTION,
-                        JOptionPane.ERROR_MESSAGE,
-                        null,
-                        arrayOf(
-                            "Cancel",
-                            "Continue",
-                        ),
-                        1,
-                    )
-                when (option) {
-                    0 -> {
-                        return@launchMain
-                    }
-
-                    1 -> {
-                        Unit
-                    }
-                }
+                pendingForceElectron = forceElectron
+                portInUse.value = true
+                return@launch
             }
+            doLaunch(forceElectron)
+        }
+    }
 
+    /** Continue launching after the user dismisses the port-in-use dialog. */
+    fun confirmLaunch() {
+        portInUse.value = false
+        doLaunch(pendingForceElectron)
+    }
+
+    private fun doLaunch(forceElectron: Boolean) {
+        scope.launch(Dispatchers.Main.immediate) {
             val os = System.getProperty("os.name").lowercase()
             val javaPath =
                 if (os.startsWith("mac os x")) {
@@ -243,8 +237,17 @@ class LauncherViewModel {
             }
 
             logger.debug { "Properties:\n" + properties.joinToString(separator = "\n") }
-            delay(100)
-            ProcessBuilder(java, *properties.toTypedArray(), "--add-exports=java.desktop/sun.awt=ALL-UNNAMED", "-jar", jarFile).start()
+            delay(100.milliseconds)
+            val jvmArgList = parseJvmArgs(jvmArgs.value.ifBlank { LauncherSettings.DEFAULT_JVM_ARGS })
+            logger.debug { "JVM arguments: ${jvmArgList.joinToString(" ")}" }
+            ProcessBuilder(
+                java,
+                *jvmArgList.toTypedArray(),
+                *properties.toTypedArray(),
+                "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
+                "-jar",
+                jarFile,
+            ).start()
             exitProcess(0)
         }
     }
@@ -283,6 +286,37 @@ class LauncherViewModel {
         }
 
         private fun getRootDir(rootDir: String?): String = rootDir ?: AppDirs { appName = "Tachidesk" }.getUserDataDir()
+
+        /** Splits a JVM argument string on whitespace, honouring single/double quotes. */
+        private fun parseJvmArgs(args: String): List<String> {
+            val result = mutableListOf<String>()
+            val current = StringBuilder()
+            var quote: Char? = null
+            for (c in args) {
+                when {
+                    quote != null -> {
+                        if (c == quote) quote = null else current.append(c)
+                    }
+
+                    c == '"' || c == '\'' -> {
+                        quote = c
+                    }
+
+                    c.isWhitespace() -> {
+                        if (current.isNotEmpty()) {
+                            result.add(current.toString())
+                            current.clear()
+                        }
+                    }
+
+                    else -> {
+                        current.append(c)
+                    }
+                }
+            }
+            if (current.isNotEmpty()) result.add(current.toString())
+            return result
+        }
 
         fun reset() {
             val settings = LauncherSettings()

@@ -8,110 +8,59 @@ package suwayomi.tachidesk.launcher.ui
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import net.miginfocom.layout.CC
-import net.miginfocom.layout.LC
-import net.miginfocom.swing.MigLayout
-import suwayomi.tachidesk.launcher.KeyListenerEvent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import io.github.composefluent.icons.Icons
+import io.github.composefluent.icons.regular.Document
+import io.github.composefluent.icons.regular.Folder
+import io.github.composefluent.icons.regular.History
+import io.github.composefluent.icons.regular.Info
+import io.github.composefluent.icons.regular.Options
 import suwayomi.tachidesk.launcher.LauncherViewModel
-import suwayomi.tachidesk.launcher.actions
-import suwayomi.tachidesk.launcher.bind
-import suwayomi.tachidesk.launcher.changes
-import suwayomi.tachidesk.launcher.jCheckBox
-import suwayomi.tachidesk.launcher.jSpinner
-import suwayomi.tachidesk.launcher.jTextArea
-import suwayomi.tachidesk.launcher.jTextField
-import suwayomi.tachidesk.launcher.jpanel
-import suwayomi.tachidesk.launcher.keyListener
-import javax.swing.SpinnerNumberModel
 
-@Suppress("ktlint:standard:function-naming")
-fun Misc(
-    vm: LauncherViewModel,
-    scope: CoroutineScope,
-) = jpanel(
-    MigLayout(
-        LC().alignX("center").alignY("center"),
-    ),
-) {
-    jCheckBox("Debug logging", selected = vm.debug.value) {
-        toolTipText =
-            "default: false ; Use this to enable extra logging to the console window to help debug issues." // todo improve
-        actions()
-            .onEach {
-                vm.debug.value = isSelected
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-    }.bind(CC().wrap())
-
-    jCheckBox("System Tray", selected = vm.systemTray.value) {
-        toolTipText = "default: true ; Use this to toggle Suwayomi showing in the system tray." // todo improve
-        actions()
-            .onEach {
-                vm.systemTray.value = isSelected
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-    }.bind(CC().grow().spanX().wrap())
-
-    jTextArea("Max log files") {
-        isEditable = false
-    }.bind()
-    jSpinner(
-        SpinnerNumberModel(
-            vm.maxLogFiles.value.coerceAtLeast(10),
-            0,
-            Int.MAX_VALUE,
-            1,
-        ),
-    ) {
-        toolTipText = "default: 31 ; range: [0, +∞] ; The max number of days to keep files before they get deleted"
-        changes()
-            .onEach {
-                vm.maxLogFiles.value = (value as Int)
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-    }.bind(CC().grow().spanX().wrap())
-
-    val regex = "([0-9]+)\\s*(|kb|mb|gb)s?".toRegex(RegexOption.IGNORE_CASE)
-
-    jTextArea("Max Log File Size") {
-        isEditable = false
-    }.bind()
-    jTextField(vm.maxLogFileSize.value) {
-        toolTipText = "default: \"10mb\" ; Maximum log file size - values: 1 (bytes), 1KB (kilobytes), 1MB (megabytes), 1GB (gigabytes)"
-        keyListener()
-            .filterIsInstance<KeyListenerEvent.Released>()
-            .map {
-                text?.trim()
-            }.onEach {
-                if (!it.isNullOrBlank() && regex.matches(it.trim())) {
-                    vm.maxLogFileSize.value = it.trim()
-                }
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        columns = 10
-    }.bind(CC().grow().spanX().wrap())
-    jTextArea("Max Log Folder Size") {
-        isEditable = false
-    }.bind()
-    jTextField(vm.maxLogFolderSize.value) {
-        toolTipText = "default: \"100mb\" ; Maximum log folder size - values: 1 (bytes), 1KB (kilobytes), 1MB (megabytes), 1GB (gigabytes)"
-        keyListener()
-            .filterIsInstance<KeyListenerEvent.Released>()
-            .map {
-                text?.trim()
-            }.onEach {
-                if (!it.isNullOrBlank() && regex.matches(it.trim())) {
-                    vm.maxLogFolderSize.value = it.trim()
-                }
-            }.flowOn(Dispatchers.Default)
-            .launchIn(scope)
-        columns = 10
-    }.bind(CC().grow().spanX().wrap())
+@Composable
+fun Misc(vm: LauncherViewModel) {
+    SettingsCard {
+        StateFlowToggleRow(
+            flow = vm.debug,
+            label = "Debug logging",
+            description = "Enable extra logging to the console window to help debug issues.",
+            icon = Icons.Regular.Info,
+            tooltip = "default: false",
+        )
+        StateFlowToggleRow(
+            flow = vm.systemTray,
+            label = "System Tray",
+            description = "Show Suwayomi in the system tray.",
+            icon = Icons.Regular.Options,
+            tooltip = "default: true",
+        )
+        StateFlowNumberStepper(
+            flow = vm.maxLogFiles,
+            label = "Max log files",
+            description = "The max number of days to keep files before they get deleted",
+            icon = Icons.Regular.History,
+            min = 0,
+            max = Int.MAX_VALUE,
+            tooltip = "default: 31 ; range: [0, +∞]",
+        )
+        val sizeRegex = remember { "([0-9]+)\\s*(|kb|mb|gb)s?".toRegex(RegexOption.IGNORE_CASE) }
+        val validSize: (String) -> Boolean = { sizeRegex.matches(it.trim()) && it.isNotBlank() }
+        StateFlowTextFieldRow(
+            flow = vm.maxLogFileSize,
+            label = "Max Log File Size",
+            description = "Maximum log file size",
+            icon = Icons.Regular.Document,
+            tooltip = "default: \"10mb\"",
+            validate = validSize,
+        )
+        StateFlowTextFieldRow(
+            flow = vm.maxLogFolderSize,
+            label = "Max Log Folder Size",
+            description = "Maximum log folder size",
+            icon = Icons.Regular.Folder,
+            tooltip = "default: \"100mb\"",
+            validate = validSize,
+        )
+    }
 }

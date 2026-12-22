@@ -5,6 +5,10 @@ on:
     branches: [ "master" ]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,7 +28,7 @@ jobs:
       uses: gradle/actions/setup-gradle@v5
 
     - name: Build with Gradle
-      run: ./gradlew lintKotlin shadowJar
+      run: ./gradlew lintKotlin shadowJar platformJars
 
     - name: Get Commit Count
       if: ${{ github.event_name == 'push' }}

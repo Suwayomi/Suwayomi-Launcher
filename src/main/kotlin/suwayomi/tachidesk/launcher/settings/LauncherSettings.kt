@@ -65,5 +65,30 @@ class LauncherSettings {
             StringOrNullAdapter,
         )
 
+    fun jvmArgs(): LauncherPreference<String> =
+        LauncherPreference(
+            "jvmArgs",
+            "jvmArgs",
+            DEFAULT_JVM_ARGS,
+            settings,
+            StringAdapter,
+        )
+
+    /** Last window bounds as "x,y,width,height" in dp, or null when never saved. */
+    fun windowBounds(): LauncherPreference<String?> =
+        LauncherPreference(
+            "windowBounds",
+            "windowBounds",
+            null,
+            settings,
+            StringOrNullAdapter,
+        )
+
     fun getProperties() = listOf(rootDir()).mapNotNull { it.getProperty() }
+
+    companion object {
+        const val DEFAULT_JVM_ARGS =
+            "-Xmx4g -XX:+UseCompactObjectHeaders -XX:MaxMetaspaceSize=384m " +
+                "-XX:ReservedCodeCacheSize=64m -XX:G1PeriodicGCInterval=300000 -XX:+ExitOnOutOfMemoryError"
+    }
 }
