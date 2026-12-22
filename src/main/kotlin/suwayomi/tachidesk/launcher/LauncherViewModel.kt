@@ -121,6 +121,7 @@ class LauncherViewModel {
     val autoBackupIncludeHistory = config.asStateFlow { it.autoBackupIncludeHistory }
     val autoBackupIncludeClientData = config.asStateFlow { it.autoBackupIncludeClientData }
     val autoBackupIncludeServerSettings = config.asStateFlow { it.autoBackupIncludeServerSettings }
+    val autoBackupIncludeUserSettings = config.asStateFlow { it.autoBackupIncludeUserSettings }
 
     // Local Source
     val localSourcePath = config.asStateFlow { it.localSourcePath }

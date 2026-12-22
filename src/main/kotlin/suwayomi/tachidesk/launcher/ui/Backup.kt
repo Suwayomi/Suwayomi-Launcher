@@ -208,4 +208,12 @@ fun Backup(
             }.flowOn(Dispatchers.Default)
             .launchIn(scope)
     }.bind(CC().wrap())
+    jCheckBox("Auto-Backup User Settings", selected = vm.autoBackupIncludeUserSettings.value) {
+        toolTipText = "default: true"
+        actions()
+            .onEach {
+                vm.autoBackupIncludeUserSettings.value = isSelected
+            }.flowOn(Dispatchers.Default)
+            .launchIn(scope)
+    }.bind(CC().wrap())
 }

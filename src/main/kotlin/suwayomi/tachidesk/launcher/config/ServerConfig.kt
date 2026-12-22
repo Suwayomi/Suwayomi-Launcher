@@ -125,6 +125,7 @@ class ServerConfig(
     val autoBackupIncludeHistory: MutableStateFlow<Boolean> by OverrideConfigValue()
     val autoBackupIncludeClientData: MutableStateFlow<Boolean> by OverrideConfigValue()
     val autoBackupIncludeServerSettings: MutableStateFlow<Boolean> by OverrideConfigValue()
+    val autoBackupIncludeUserSettings: MutableStateFlow<Boolean> by OverrideConfigValue()
 
     // local source
     val localSourcePath: MutableStateFlow<String> by OverrideConfigValue()
