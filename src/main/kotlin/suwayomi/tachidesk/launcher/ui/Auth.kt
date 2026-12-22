@@ -104,7 +104,7 @@ fun Auth(
         keyListener()
             .filterIsInstance<KeyListenerEvent.Released>()
             .onEach {
-                vm.authUsername.value = text?.trim().orEmpty()
+                vm.jwtAudience.value = text?.trim().orEmpty()
             }.flowOn(Dispatchers.Default)
             .launchIn(scope)
         columns = 10 // todo why?
