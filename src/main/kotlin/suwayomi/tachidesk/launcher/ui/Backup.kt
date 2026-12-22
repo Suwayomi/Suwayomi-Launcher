@@ -64,6 +64,12 @@ fun Backup(vm: LauncherViewModel) {
             icon = Icons.Regular.Save,
             tooltip = "default: true",
         )
+        StateFlowToggleRow(
+            vm.autoBackupIncludeUserSettings,
+            "Auto-Backup User Settings",
+            icon = Icons.Regular.Save,
+            tooltip = "default: true",
+        )
     }
 }
 

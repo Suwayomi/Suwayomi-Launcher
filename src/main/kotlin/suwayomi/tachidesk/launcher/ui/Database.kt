@@ -32,7 +32,7 @@ fun Database(vm: LauncherViewModel) {
             flow = vm.databaseType,
             label = "Database Type",
             icon = Icons.Regular.Document,
-            tooltip = "default: BINARY",
+            tooltip = "default: H2",
         )
         StateFlowTextFieldRow(
             flow = vm.databaseUrl,
