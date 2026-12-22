@@ -33,6 +33,7 @@ import androidx.compose.ui.window.rememberWindowState
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.window.fluent.FluentDecoratedWindow
 import dev.nucleusframework.window.fluent.FluentTitleBar
+import dev.nucleusframework.window.styling.LocalTitleBarStyle
 import io.github.composefluent.ExperimentalFluentApi
 import io.github.composefluent.FluentTheme
 import io.github.composefluent.FluentThemeConfiguration
@@ -169,7 +170,8 @@ private fun LauncherContent(
 
     // The Fluent title bar is an overlay; inset the content so the page header
     // and nav header clear it.
-    Box(modifier = Modifier.fillMaxSize().padding(top = 40.dp)) {
+    val titleBarHeight = LocalTitleBarStyle.current.metrics.height
+    Box(modifier = Modifier.fillMaxSize().padding(top = titleBarHeight)) {
         NavigationView(
             modifier = Modifier.fillMaxSize(),
             menuItems = {
